@@ -49,6 +49,14 @@ Singleton {
     // What the bar shows. With the status pill (network, Bluetooth and volume) hidden, the
     // quick panel still opens with `gravity-shell ipc call quickPanel toggle`. The battery
     // pill only shows on laptops.
+    // The app launcher button at the start of the bar (Mod+Space opens it either way).
+    property alias barLauncher: adapter.barLauncher
+    // Where along the bar the launcher (and its button) opens: "left", "center" or "right"
+    // (along a side: top, middle, bottom).
+    property alias launcherPosition: adapter.launcherPosition
+    // Badges in the launcher for where an app comes from: Flatpak, AppImage, or the
+    // distribution's own packages (with its logo).
+    property alias launcherBadges: adapter.launcherBadges
     property alias barWorkspaces: adapter.barWorkspaces
     property alias barTitle: adapter.barTitle
     property alias barClock: adapter.barClock
@@ -161,6 +169,9 @@ Singleton {
             showDate: true,
             barPosition: "top",
             barStyle: "edge",
+            barLauncher: true,
+            launcherPosition: "center",
+            launcherBadges: true,
             barWorkspaces: true,
             barTitle: true,
             barClock: true,
@@ -227,6 +238,9 @@ Singleton {
             property bool showDate: root.defaults.showDate
             property string barPosition: root.defaults.barPosition
             property string barStyle: root.defaults.barStyle
+            property bool barLauncher: root.defaults.barLauncher
+            property string launcherPosition: root.defaults.launcherPosition
+            property bool launcherBadges: root.defaults.launcherBadges
             property bool barWorkspaces: root.defaults.barWorkspaces
             property bool barTitle: root.defaults.barTitle
             property bool barClock: root.defaults.barClock

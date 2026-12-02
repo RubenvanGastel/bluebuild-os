@@ -38,12 +38,19 @@ Scope {
             WlrLayershell.namespace: "gravity-tray-menu"
             WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             // Click-through while it goes away.
-            mask: root.open ? null : passThrough
+            mask: root.open ? openMask : passThrough
             // The panel's surface is see-through with blur on; niri blurs behind it.
             BackgroundEffect.blurRegion: Theme.blur ? sheet.blurRegion : null
 
             Region {
                 id: passThrough
+            }
+
+            // Everything but the bar, so a click on the bar reaches it.
+            PanelMask {
+                id: openMask
+
+                window: win
             }
 
             // Submenus opened so far; the last is shown. Starts at the app's menu.

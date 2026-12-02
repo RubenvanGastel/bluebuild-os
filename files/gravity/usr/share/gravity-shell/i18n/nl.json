@@ -231,7 +231,6 @@
   "HDR isn't available: niri doesn't support it yet.": "HDR is niet beschikbaar: niri ondersteunt het nog niet.",
   "Language": "Taal",
   "For the shell. System follows the language of your account.": "Voor de shell. Systeem volgt de taal van je account.",
-  "System": "Systeem",
   "Lock when idle": "Vergrendelen bij inactiviteit",
   "The screen locks after this long without input.": "Het scherm wordt vergrendeld na zo lang zonder invoer.",
   "Never": "Nooit",
@@ -331,5 +330,18 @@
   "matugen is not installed": "matugen is niet geïnstalleerd",
   "matugen could not read this colour": "matugen kan deze kleur niet lezen",
   "matugen could not read this image": "matugen kan deze afbeelding niet lezen",
-  "matugen gave unexpected output": "matugen gaf onverwachte uitvoer"
+  "matugen gave unexpected output": "matugen gaf onverwachte uitvoer",
+  "Search apps": "Apps zoeken",
+  "No apps found": "Geen apps gevonden",
+  "App launcher": "Launcher",
+  "Centre": "Midden",
+  "the system": "het systeem",
+  "Package badges": "Pakketlabels",
+  "System": "Systeem",
+  "Where it opens": "Waar hij opent",
+  "Along the bar. Its button stays at the start.": "Langs de balk. De knop blijft aan het begin.",
+  "Where each app comes from: Flatpak, AppImage or %1.": "Waar elke app vandaan komt: Flatpak, AppImage of %1.",
+  "Launcher": "Launcher",
+  "Search results": "Zoekresultaten",
+  "At the start of the bar. Super+Space opens it either way.": "Aan het begin van de balk. Super+Spatie opent hem hoe dan ook."
 }

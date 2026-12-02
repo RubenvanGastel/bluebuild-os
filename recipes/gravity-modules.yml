@@ -8,9 +8,11 @@ modules:
         - qt6-qtmultimedia # video wallpapers (frames are taken with ffmpeg)
         - playerctl # media keys in niri
         - cava # audio visualiser beside the clock and in the media panel
-        - fuzzel # app launcher (Mod+Space)
         - qt6ct # Qt apps take the shell's colours (QT_QPA_PLATFORMTHEME in environment.d)
         - wl-mirror # mirrored monitors (Settings > Displays)
+    remove:
+      packages:
+        - fuzzel # niri pulls it in; the shell has its own launcher (Mod+Space)
 
   # Material 3 Expressive typeface used by the Gravity shell
   - type: fonts
@@ -18,8 +20,8 @@ modules:
       google-fonts:
         - Google Sans Flex
 
-  # The Gravity shell (/usr/share/gravity-shell), its niri config (/etc/niri), the
-  # fuzzel theme and ujust gravity-niri-config. After dnf, so our files win over files
+  # The Gravity shell (/usr/share/gravity-shell), its niri config (/etc/niri) and
+  # ujust gravity-niri-config. After dnf, so our files win over files
   # that packages ship.
   - type: files
     files:

@@ -33,6 +33,19 @@ rest, and bold [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+
   The niri workspaces are numbered circles in it; switching stretches an accent pill from
   the old one to the new one. It also holds the window title, the tray, a visualiser beside the clock, a battery pill (on
   laptops), a status pill (network, Bluetooth and a volume icon) and a clock.
+- **App launcher** (`Super+Space`, or its button in the bar): the bar grows into a card in
+  the middle of the bar, or at its start or far end (Settings > Launcher; the button stays at
+  the start of the bar, and Settings > Bar can hide it), with a search field and your apps, the ones you start most first. Search is
+  forgiving, like GNOME's: an app is found by its name, what kind of app it is, its keywords
+  and its id, in English and Dutch whatever language you use, so `files`, `bestanden`,
+  `explore`, `explorer` and `nautilus` all find Files; letters in order (`ffx` for
+  Firefox) and small typos (`nautlius`) work too. As you type, apps that
+  stop matching fade out, new matches fade and rise in, and the rest slide to their new
+  places. Up/Down or Tab pick one, Enter or a click starts it, Esc or a click outside
+  closes. A badge at the end of a row shows where an app comes from: Flatpak (the Flathub
+  logo), AppImage, or the system's own packages (the distribution's logo, e.g. Fedora's);
+  Settings > Launcher > Package badges turns them off.
+  How often you start each app is kept in `~/.local/state/gravity-shell/launcher.json`.
 - **System monitor**: a pill in the bar with short bars for CPU and memory use. Click it
   (or `Super+M`) and the bar grows down into a panel with the last minute of CPU and memory
   use, every core, all temperature sensors and fans, memory and GPU use and the busiest
@@ -87,7 +100,8 @@ rest, and bold [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+
   springs up with a sidebar of pages. *Appearance*: light or dark, built-in or wallpaper
   colours and the scheme, the wallpaper and its folder. *Apps*: blur, and which toolkits and
   apps take the shell's colours. *Bar*: which edge it
-  runs along, its style and what it shows. *Media*: the visualiser in the bar, the
+  runs along, its style and what it shows. *Launcher*: where the app launcher opens and its
+  package badges. *Media*: the visualiser in the bar, the
   visualisers' style (bars, a wave or dots) and frame rate. *Displays*: see above. *Wi-Fi*: on or off, the network you're on with its addresses,
   every network in range (join, with the password asked in place, or forget) and hidden
   networks. *Bluetooth*: on or off, visible to other devices, your devices (connect, rename,
@@ -133,6 +147,9 @@ picker write it, storing only settings that differ from the defaults:
   "showDate": true,
   "barPosition": "top",
   "barStyle": "edge",
+  "barLauncher": true,
+  "launcherPosition": "center",
+  "launcherBadges": true,
   "barWorkspaces": true,
   "barTitle": true,
   "barClock": true,
@@ -145,7 +162,7 @@ picker write it, storing only settings that differ from the defaults:
 
 `"colors"` is `"default"`, `"accent"` (made from `"accent"`, a `#rrggbb` colour) or
 `"wallpaper"`; `"appearanceMode"` is `"manual"`, `"wallpaper"` or `"sun"`; `"barPosition"` is `"top"`, `"bottom"`, `"left"`
-or `"right"`; `"barStyle"` is `"edge"`, `"floating"` or `"frame"`; `"language"` is `""` (the system's) or a
+or `"right"`; `"barStyle"` is `"edge"`, `"floating"` or `"frame"`; `"launcherPosition"` is `"left"`, `"center"` or `"right"`; `"language"` is `""` (the system's) or a
 language code such as `"nl"`. Generated colours are cached in
 `~/.cache/gravity-shell/colors.json`. matugen can't read `.jxl` images, so with those the
 default colours are used. From a terminal:
@@ -173,8 +190,8 @@ the file with every text to fill in. `i18n/check.py nl` lists what is missing or
 prefers that copy, and Quickshell reloads it live as you save.
 
 Keybinds use the IPC targets `volume` (increase, decrease, muteOutput, muteInput),
-`powerProfile` (cycle), `wallpaper` (toggle, set), `theme`, `appearance` (toggle, set
-`light|dark`, auto `wallpaper|sun|manual`), `settings` (toggle, open `appearance|apps|bar|media|displays|wifi|bluetooth|general`), `lock`, `keybinds` (toggle), `session`
+`powerProfile` (cycle), `launcher` (toggle, close), `wallpaper` (toggle, set), `theme`, `appearance` (toggle, set
+`light|dark`, auto `wallpaper|sun|manual`), `settings` (toggle, open `appearance|apps|bar|launcher|media|displays|wifi|bluetooth|general`), `lock`, `keybinds` (toggle), `session`
 (toggle, run `lock|suspend|logout|reboot|firmware|poweroff`) and `polkit` (cancel).
 
 Useful commands: `gravity-shell lock`, `gravity-shell wallpaper [image]`, `gravity-shell ipc show`, `gravity-shell log`.

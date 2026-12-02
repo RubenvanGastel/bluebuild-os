@@ -7,7 +7,7 @@ import Quickshell.Io
 // Which popup panels are open.
 // `gravity-shell ipc call quickPanel toggle` opens the quick panel on the focused screen,
 // `... monitor toggle` the system monitor, `... battery toggle` the battery panel, `... media
-// toggle` the media panel.
+// toggle` the media panel, `... launcher toggle` the app launcher (Mod+Space).
 Singleton {
     id: root
 
@@ -23,6 +23,7 @@ Singleton {
             closeMonitor();
             closeBattery();
             closeMedia();
+            closeLauncher();
         }
     }
 
@@ -42,6 +43,7 @@ Singleton {
         closeMonitor();
         closeBattery();
         closeMedia();
+        closeLauncher();
         trayMenu = menu;
         trayAt = at;
         trayOutput = output;
@@ -70,6 +72,7 @@ Singleton {
         closeTray();
         closeBattery();
         closeMedia();
+        closeLauncher();
         // Unknown (no bar there yet, or the pill is hidden): at the far end, kept clear of
         // the screen edge.
         monitorAt = monitorAnchors[output] ?? 1e6;
@@ -99,6 +102,7 @@ Singleton {
         closeTray();
         closeMonitor();
         closeMedia();
+        closeLauncher();
         batteryAt = batteryAnchors[output] ?? 1e6;
         battery = output;
     }
@@ -126,6 +130,7 @@ Singleton {
         closeTray();
         closeMonitor();
         closeBattery();
+        closeLauncher();
         // Without the pill: just past the middle of the bar, where it would be.
         mediaAt = mediaAnchors[output] ?? -1;
         media = output;
@@ -141,6 +146,49 @@ Singleton {
 
         function toggle(): void {
             root.toggleMedia(Object.values(Niri.workspaces).find(w => w.is_focused)?.output ?? Quickshell.screens[0]?.name ?? "");
+        }
+    }
+
+    // The app launcher, growing out of the start of the bar: output it is open on; "" =
+    // closed.
+    property string launcher: ""
+
+    function toggleLauncher(output: string): void {
+        if (launcher === output) {
+            closeLauncher();
+            return;
+        }
+        closeQuick();
+        closeTray();
+        closeMonitor();
+        closeBattery();
+        closeMedia();
+        launcher = output;
+    }
+
+    function closeLauncher(): void {
+        launcher = "";
+    }
+
+    function closeAll(): void {
+        closeQuick();
+        closeTray();
+        closeMonitor();
+        closeBattery();
+        closeMedia();
+        closeLauncher();
+    }
+
+    // `gravity-shell ipc call launcher toggle` (Mod+Space), on the focused screen.
+    IpcHandler {
+        target: "launcher"
+
+        function toggle(): void {
+            root.toggleLauncher(Object.values(Niri.workspaces).find(w => w.is_focused)?.output ?? Quickshell.screens[0]?.name ?? "");
+        }
+
+        function close(): void {
+            root.closeLauncher();
         }
     }
 
