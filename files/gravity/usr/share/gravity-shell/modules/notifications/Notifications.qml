@@ -69,8 +69,10 @@ Scope {
             align: "barEnd"
             // Opens out of the corner where the bar meets the screen edge: with the first
             // notification it grows wider as it grows taller (and the other way round with
-            // the last), so it comes out diagonally. Without a jump for the padding.
-            fullWidth: win.width_ * Math.min(1, stack.height / 90)
+            // the last), so it comes out diagonally. Without a jump for the padding. Full
+            // width by 48 px, no more than the shortest card (a toast is 72, a one-line
+            // notification about 50), or a lone short card stays cut off on its inner side.
+            fullWidth: win.width_ * Math.min(1, stack.height / 48)
             fullHeight: stack.height + Math.min(stack.height, 8)
             grow: win.grow
 
