@@ -417,7 +417,7 @@ binds {
     Mod+B hotkey-overlay-title="Browser" { spawn "flatpak" "run" "app.zen_browser.zen"; }
 
     // Shell & widgets
-    Mod+Space hotkey-overlay-title="Launcher" { spawn "fuzzel"; }
+    Mod+Space hotkey-overlay-title="Launcher" { spawn "gravity-shell" "ipc" "call" "launcher" "toggle"; }
     Mod+M hotkey-overlay-title="System Monitor" { spawn "gravity-shell" "ipc" "call" "monitor" "toggle"; }
     Mod+Shift+Q hotkey-overlay-title="Session Menu" { spawn "gravity-shell" "ipc" "call" "session" "toggle"; }
     Mod+Y hotkey-overlay-title="Wallpaper Menu" { spawn "gravity-shell" "wallpaper"; }

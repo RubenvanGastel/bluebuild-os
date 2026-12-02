@@ -5,8 +5,8 @@ import qs.services
 import qs.components
 
 // What the bar looks like: a solid Material 3 Expressive style strip along one screen edge
-// (Theme.barEdge) with inverted corners curving into the screen at both ends: the workspaces
-// floating at the start, the clock and date in an accent pill in the middle with an audio
+// (Theme.barEdge) with inverted corners curving into the screen at both ends: the
+// app launcher button and the workspaces floating at the start, the clock and date in an accent pill in the middle with an audio
 // visualiser beside it while something can play, and at the far
 // end the tray, the system monitor, the battery, and network, Bluetooth and volume in a
 // tonal pill that opens the quick panel. Along a side everything stacks vertically. Config.bar* hide parts of it.
@@ -81,24 +81,102 @@ Item {
             }
         }
 
+        // A click on an empty part of the bar closes whatever panel is open (panels leave
+        // the bar clickable, see PanelMask). Under everything else in it.
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.enabled
+            onClicked: Panels.closeAll()
+        }
+
+        // App launcher button, at the very start of the bar (the launcher itself opens where
+        // Theme.launcherPosition says). Opening or closing it gives the icon a springy pop.
+        Item {
+            id: launcher
+
+            readonly property bool active: Panels.launcher === root.output
+
+            onActiveChanged: pop.kick(5)
+
+            visible: Config.barLauncher
+            x: root.vertical ? (parent.width - width) / 2 : 6
+            y: root.vertical ? 6 : (parent.height - height) / 2
+            width: root.vertical ? 34 : 44
+            height: root.vertical ? 44 : 32
+
+            Rectangle {
+                anchors.fill: parent
+                radius: (root.vertical ? width : height) / 2
+                color: launcher.active ? Theme.gold : launcherMouse.containsMouse ? Theme.hover(Theme.dusk, 1.2) : Theme.dusk
+                scale: launcherMouse.pressed ? 0.92 : 1
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Theme.normal
+                    }
+                }
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Theme.fast
+                        easing.type: Easing.OutBack
+                    }
+                }
+
+                // Nine dots, swelling for a moment and settling with a little wobble.
+                Text {
+                    anchors.centerIn: parent
+                    text: "\u{f003b}"
+                    color: launcher.active ? Theme.goldInk : Theme.text
+                    font.family: "Symbols Nerd Font"
+                    font.pixelSize: 17
+                    scale: 1 + pop.value
+
+                    Spring {
+                        id: pop
+
+                        spec: "fastSpatial"
+                        to: 0
+                    }
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.normal
+                        }
+                    }
+                }
+            }
+
+            MouseArea {
+                id: launcherMouse
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Panels.toggleLauncher(root.output)
+            }
+        }
+
         Workspaces {
             id: workspaces
 
+            readonly property real from: launcher.visible ? (root.vertical ? launcher.y + launcher.height : launcher.x + launcher.width) + 10 : 16
+
             visible: Config.barWorkspaces && hasWorkspaces
             vertical: root.vertical
-            x: root.vertical ? (parent.width - width) / 2 : 16
-            y: root.vertical ? 16 : (parent.height - height) / 2
+            x: root.vertical ? (parent.width - width) / 2 : from
+            y: root.vertical ? from : (parent.height - height) / 2
             output: root.output
         }
 
         // Focused window title, between the workspaces and the clock. Not along a side.
         FloatText {
-            readonly property real from: workspaces.visible ? workspaces.x + workspaces.width + 16 : 16
+            readonly property real from: workspaces.visible ? workspaces.x + workspaces.width + 16 : launcher.visible ? launcher.x + launcher.width + 16 : 16
+            readonly property real to: clockPill.visible ? clockPill.x : end.x
 
             visible: Config.barTitle && !root.vertical
             x: from
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, Math.min(implicitWidth, (clockPill.visible ? clockPill.x : end.x) - from - 16))
+            width: Math.max(0, Math.min(implicitWidth, to - from - 16))
             height: parent.height
             color: Theme.text
             font.pixelSize: 14

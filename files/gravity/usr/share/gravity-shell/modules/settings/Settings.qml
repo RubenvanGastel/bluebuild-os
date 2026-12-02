@@ -7,7 +7,7 @@ import qs.services
 
 // Settings (Mod+Comma, the cog in the quick panel, or `gravity-shell ipc call settings
 // toggle`). Like the session menu the screen dims and a solid card springs up, with the
-// pages in a sidebar: Appearance, Apps, Bar, Media, Displays, Wi-Fi, Bluetooth and Lock & clock. Changes apply at
+// pages in a sidebar: Appearance, Apps, Bar, Launcher, Media, Displays, Wi-Fi, Bluetooth and Lock & clock. Changes apply at
 // once and are saved in config.json (light or dark in GNOME's own setting). Ctrl+Tab goes
 // through the pages; Esc or a click outside closes.
 Scope {
@@ -23,6 +23,7 @@ Scope {
         { id: "appearance", label: I18n.tr("Appearance"), icon: "\u{f03d8}" },
         { id: "apps", label: I18n.tr("Apps"), icon: "\u{f003b}" },
         { id: "bar", label: I18n.tr("Bar"), icon: "\u{f06fc}" },
+        { id: "launcher", label: I18n.tr("Launcher"), icon: "\u{f0349}" },
         { id: "media", label: I18n.tr("Media"), icon: "\u{f075a}" },
         { id: "displays", label: I18n.tr("Displays"), icon: "\u{f0379}" },
         { id: "wifi", label: "Wi-Fi", icon: "\u{f05a9}" },
@@ -63,7 +64,7 @@ Scope {
             root.toggle();
         }
 
-        // appearance, apps, bar, media, displays, wifi, bluetooth or general.
+        // appearance, apps, bar, launcher, media, displays, wifi, bluetooth or general.
         function open(page: string): void {
             root.show(page);
         }
@@ -346,6 +347,12 @@ Scope {
 
                             BarPage {
                                 visible: root.page === "bar"
+                                width: parent.width
+                                settings: root
+                            }
+
+                            LauncherPage {
+                                visible: root.page === "launcher"
                                 width: parent.width
                                 settings: root
                             }

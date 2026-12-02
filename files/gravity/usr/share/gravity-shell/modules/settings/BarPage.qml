@@ -38,6 +38,13 @@ Column {
         title: I18n.tr("Show in the bar")
 
         Toggle {
+            label: I18n.tr("App launcher")
+            description: I18n.tr("At the start of the bar. Super+Space opens it either way.")
+            checked: Config.barLauncher
+            onToggled: on => Config.set("barLauncher", on)
+        }
+
+        Toggle {
             label: I18n.tr("Workspaces")
             checked: Config.barWorkspaces
             onToggled: on => Config.set("barWorkspaces", on)

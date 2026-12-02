@@ -19,7 +19,8 @@ Item {
     property real grow: 0
     // Where along the bar it opens, in this item's x (or y on a side): the middle of the
     // card ("centre") or its far end ("end"); kept clear of the bar's ends. "barEnd" puts it
-    // at the bar's far end (right, or bottom on a side), flowing into the screen edge there.
+    // at the bar's far end (right, or bottom on a side), flowing into the screen edge there;
+    // "barStart" at its start (left, or top on a side).
     property real at: 0
     property string align: "centre"
     // Of the corners away from the bar.
@@ -45,6 +46,9 @@ Item {
         CornerRegion {
             corner: barEndCorner
         }
+        CornerRegion {
+            corner: barStartCorner
+        }
     }
 
     readonly property string edge: Theme.barEdge
@@ -64,6 +68,8 @@ Item {
     readonly property real start: {
         if (align === "barEnd")
             return hi - span;
+        if (align === "barStart")
+            return lo;
         const margin = floating ? 0 : corner + Theme.gap;
         const want = align === "end" ? at - span : at - span / 2;
         return Math.max(lo + margin, Math.min(want, hi - margin - span));
@@ -73,13 +79,14 @@ Item {
     readonly property real cornerNow: corner * Math.min(1, depth / corner)
 
     // Rounding for the card's corner on the right and/or bottom of the screen: none where
-    // it meets the bar, nor at the screen edge for "barEnd". Floating, all of them.
+    // it meets the bar, nor at the screen edge for "barEnd" and "barStart". Floating, all of
+    // them.
     function cornerRadius(right: bool, bottom: bool): real {
         if (floating)
             return Math.min(radius, depth / 2);
         const near = edge === "top" ? !bottom : edge === "bottom" ? bottom : edge === "left" ? !right : right;
         const high = vertical ? bottom : right;
-        if (near || (align === "barEnd" && high))
+        if (near || (align === "barEnd" && high) || (align === "barStart" && !high))
             return 0;
         return Math.min(radius, depth / 2);
     }
@@ -88,7 +95,7 @@ Item {
     EdgeCorner {
         id: startCorner
 
-        visible: !root.floating
+        visible: !root.floating && root.align !== "barStart"
         u: root.start - size
         v: root.bar
         size: root.cornerNow
@@ -116,6 +123,17 @@ Item {
         v: root.bar + root.depth
         size: root.corner
         high: true
+        fill: Theme.surface
+    }
+
+    // At the bar's start, the same on the other side.
+    EdgeCorner {
+        id: barStartCorner
+
+        visible: !root.floating && root.align === "barStart"
+        u: root.lo
+        v: root.bar + root.depth
+        size: root.corner
         fill: Theme.surface
     }
 

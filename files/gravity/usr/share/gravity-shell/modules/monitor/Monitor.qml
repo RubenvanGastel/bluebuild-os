@@ -64,12 +64,19 @@ Scope {
             WlrLayershell.namespace: "gravity-monitor"
             WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             // Click-through while it goes away.
-            mask: root.open ? null : passThrough
+            mask: root.open ? openMask : passThrough
             // The panel's surface is see-through with blur on; niri blurs behind it.
             BackgroundEffect.blurRegion: Theme.blur ? sheet.blurRegion : null
 
             Region {
                 id: passThrough
+            }
+
+            // Everything but the bar, so a click on the bar reaches it.
+            PanelMask {
+                id: openMask
+
+                window: win
             }
 
             // The bar's surface growing down into the panel (0 = just the bar, 1 = full
