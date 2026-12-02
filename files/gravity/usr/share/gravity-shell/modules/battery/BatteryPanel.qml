@@ -8,9 +8,9 @@ import qs.services
 
 // Battery panel, opened from the battery pill in the bar. Like the system monitor it is the
 // bar growing into the screen beside its pill: the level large with a thick bar, the power
-// going in or out, the energy left, the battery's health, the charge over the last 3, 6 or
-// 12 hours (UPower's own history, so it reaches back before login), the power mode and what the
-// battery is. Esc or a click outside closes.
+// going in or out, the energy left, the battery's health, the charge over the last 30 minutes
+// up to 48 hours (UPower's own history, so it reaches back before login), the power mode and
+// what the battery is. Esc or a click outside closes.
 Scope {
     id: root
 
@@ -47,9 +47,9 @@ Scope {
     // Charge history: [{ t (unix seconds), v (0..1), charging }], oldest first.
     property var points: []
     // How far back the graph goes, picked with the chips above it; kept while the shell runs.
-    property int hours: 12
-    readonly property var ranges: [3, 6, 12]
-    readonly property real span: hours * 3600
+    property int minutes: 720
+    readonly property var ranges: [30, 60, 180, 360, 720, 1440, 2880]
+    readonly property real span: minutes * 60
     // The span the graph draws: glides to the new one, so a new range zooms the line in or
     // out around "now" instead of jumping.
     property real shownSpan: span
@@ -62,13 +62,14 @@ Scope {
     }
     // The line drawing itself in from the left each time the panel opens.
     property real drawn: 0
-    // The hour labels fade out, change and fade back in while the line zooms.
-    property int labelHours: hours
+    // The time labels fade out, change and fade back in while the line zooms.
+    property int labelMinutes: minutes
     property real labelFade: 1
-    // Whole hours along the bottom: 12 in steps of 3, 6 in steps of 2, 3 in steps of 1.
-    readonly property int ticks: labelHours % 4 === 0 ? 4 : 3
+    // Round steps along the bottom: 30 min in steps of 10, 1 h of 15 min, 3 and 6 h of 1 and
+    // 2 h, 12, 24 and 48 h of 3, 6 and 12 h.
+    readonly property int ticks: labelMinutes === 60 || (labelMinutes >= 60 && labelMinutes / 60 % 4 === 0) ? 4 : 3
 
-    onHoursChanged: labelSwap.restart()
+    onMinutesChanged: labelSwap.restart()
 
     SequentialAnimation {
         id: labelSwap
@@ -81,7 +82,7 @@ Scope {
             easing.type: Easing.InQuad
         }
         ScriptAction {
-            script: root.labelHours = root.hours
+            script: root.labelMinutes = root.minutes
         }
         NumberAnimation {
             target: root
@@ -141,6 +142,11 @@ Scope {
         return h > 0 ? I18n.tr("%1 h %2 min", h, m % 60) : I18n.tr("%1 min", m);
     }
 
+    // A graph range or tick: "30 min", "1 h", "48 h".
+    function rangeLabel(minutes: int): string {
+        return minutes < 60 ? I18n.tr("%1 min", minutes) : I18n.tr("%1 h", minutes / 60);
+    }
+
     // The charging mode marked in charge_types, e.g. "Fast" -> "Fast charging".
     function chargeMode(type: string): string {
         switch (type) {
@@ -175,7 +181,7 @@ Scope {
 
         command: ["sh", "-c", `
             f=$(ls -t /var/lib/upower/history-charge-"$1"*.dat 2>/dev/null | head -n 1)
-            [ -n "$f" ] && tail -n 600 "$f"
+            [ -n "$f" ] && tail -n 3000 "$f"
         `, "sh", root.cell?.model ?? ""]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -509,11 +515,11 @@ Scope {
                         }
                     }
 
-                    // --- the last 3, 6 or 12 hours -----------------------------------------
+                    // --- the last 30 min up to 48 hours ------------------------------------
                     Rectangle {
                         visible: root.points.length > 0
                         width: parent.width
-                        height: 140
+                        height: 172
                         radius: 20
                         color: Theme.deep
 
@@ -522,7 +528,7 @@ Scope {
 
                             anchors.fill: parent
                             anchors.margins: 12
-                            anchors.topMargin: 32
+                            anchors.topMargin: 64
                             anchors.bottomMargin: 26
 
                             Connections {
@@ -623,7 +629,7 @@ Scope {
 
                         Row {
                             x: 14
-                            y: 11
+                            y: 43
                             spacing: 14
 
                             Legend {
@@ -637,11 +643,13 @@ Scope {
                             }
                         }
 
-                        // How far back: 3, 6 or 12 hours.
+                        // How far back: 30 min up to 48 hours, a full-width row of chips.
                         Row {
-                            anchors.right: parent.right
-                            anchors.rightMargin: 8
-                            y: 6
+                            id: rangeRow
+
+                            x: 8
+                            y: 8
+                            width: parent.width - 16
                             spacing: 4
 
                             Repeater {
@@ -651,9 +659,9 @@ Scope {
                                     id: chip
 
                                     required property int modelData
-                                    readonly property bool selected: root.hours === modelData
+                                    readonly property bool selected: root.minutes === modelData
 
-                                    width: chipText.implicitWidth + 16
+                                    width: (rangeRow.width - rangeRow.spacing * (root.ranges.length - 1)) / root.ranges.length
                                     height: 22
                                     radius: selected ? 8 : height / 2
                                     color: selected ? Theme.gold : chipMouse.containsMouse ? Theme.hover(Theme.tonal, 1.25) : Theme.tonal
@@ -674,7 +682,7 @@ Scope {
                                         id: chipText
 
                                         anchors.centerIn: parent
-                                        text: I18n.tr("%1 h", chip.modelData)
+                                        text: root.rangeLabel(chip.modelData)
                                         color: chip.selected ? Theme.goldInk : Theme.tonalInk
                                         font.family: Theme.font
                                         font.pixelSize: 11
@@ -687,26 +695,26 @@ Scope {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.hours = chip.modelData
+                                        onClicked: root.minutes = chip.modelData
                                     }
                                 }
                             }
                         }
 
-                        // Hours along the bottom.
+                        // Time along the bottom.
                         Repeater {
                             model: root.ticks + 1
 
                             Text {
                                 required property int index
-                                readonly property int ago: root.labelHours * (root.ticks - index) / root.ticks
+                                readonly property int ago: root.labelMinutes * (root.ticks - index) / root.ticks
 
                                 opacity: root.labelFade
 
                                 x: 12 + (graph.width) * index / root.ticks - (index === 0 ? 0 : index === root.ticks ? width : width / 2)
                                 anchors.bottom: parent.bottom
                                 anchors.bottomMargin: 8
-                                text: ago === 0 ? I18n.tr("now") : "-" + I18n.tr("%1 h", ago)
+                                text: ago === 0 ? I18n.tr("now") : "-" + root.rangeLabel(ago)
                                 color: Theme.textDim
                                 font.family: Theme.font
                                 font.pixelSize: 10
