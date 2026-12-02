@@ -2,10 +2,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
+import qs.components
 import qs.services
 
-// Notification daemon. Cards drift in from the right and hover; when they expire or are
-// dismissed, gravity takes them and they fall off the screen.
+// Notification daemon. Notifications come out of the corner where the bar's far end meets the
+// screen edge: the surface there opens up diagonally and each one comes in out of the corner;
+// when they expire or are dismissed they draw back into it and the surface closes up.
 Scope {
     id: root
 
@@ -20,111 +22,114 @@ Scope {
         onNotification: n => n.tracked = true
     }
 
-    // Shown on the focused output only (niri), otherwise on the first screen.
+    // Shown on the focused output only (niri), otherwise on the first screen: the bar grows
+    // into a surface at its far end (as the quick panel does), flowing into the screen edge,
+    // with the notifications in it, newest against the bar, and the shell's own popups
+    // (services/Toasts.qml) closest to the bar. It stretches as they arrive and
+    // shrinks as they leave, and tucks back into the bar while the quick panel, which opens
+    // at the same end, is open on that screen.
     PanelWindow {
         id: win
 
         screen: Quickshell.screens.find(s => s.name === (Object.values(Niri.workspaces).find(w => w.is_focused)?.output ?? "")) ?? Quickshell.screens[0]
-        visible: server.trackedNotifications.values.length > 0
+        visible: server.trackedNotifications.values.length > 0 || Toasts.items.length > 0
         color: "transparent"
         anchors {
             top: true
+            bottom: true
+            left: true
             right: true
         }
-        // In the top right corner, tucked into the bar's curved corner when it is at the top
-        // or the right: the cards sit Theme.gap from the bar and the screen edges. The window
-        // starts at the bar and reaches a bit further left and down than the cards, for their
-        // shadow and the slide-in. Ignore the bar's reserved space, so the margins are exact.
         exclusionMode: ExclusionMode.Ignore
-        margins.top: Theme.barEdge === "top" ? Theme.barOuter : Theme.frameSize
-        margins.right: Theme.barEdge === "right" ? Theme.barOuter : Theme.frameSize
-        implicitWidth: cardWidth + Theme.gap + 40
-        implicitHeight: Math.max(1, stack.implicitHeight + below + Theme.gap + 40)
         exclusiveZone: 0
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "gravity-notifications"
-
-        readonly property int cardWidth: 360
-        // Room for the quick panel when it is open on this screen: the cards go under it.
-        readonly property real below: Panels.quick !== "" && Panels.quick === screen?.name ? Panels.quickHeight + Theme.gap : 0
+        // Only the surface takes clicks; the rest of the screen stays usable.
         mask: Region {
-            item: stack
+            item: sheet.card
         }
+        BackgroundEffect.blurRegion: Theme.blur ? sheet.blurRegion : null
 
-        // Cards are see-through with blur on; niri blurs behind each. Regions can't come from
-        // the Repeater, so the first eight cards get one, more than ever fit on the screen.
-        readonly property var cards: Array.from(stack.children).filter(c => c.notification !== undefined)
+        readonly property int width_: 380
+        readonly property bool tucked: Panels.quick !== "" && Panels.quick === screen?.name
+        property real grow: tucked ? 0 : 1
 
-        BackgroundEffect.blurRegion: Region {
-            CardRegion {
-                card: win.cards[0] ?? null
-            }
-            CardRegion {
-                card: win.cards[1] ?? null
-            }
-            CardRegion {
-                card: win.cards[2] ?? null
-            }
-            CardRegion {
-                card: win.cards[3] ?? null
-            }
-            CardRegion {
-                card: win.cards[4] ?? null
-            }
-            CardRegion {
-                card: win.cards[5] ?? null
-            }
-            CardRegion {
-                card: win.cards[6] ?? null
-            }
-            CardRegion {
-                card: win.cards[7] ?? null
+        Behavior on grow {
+            NumberAnimation {
+                duration: 380
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: win.tucked ? Theme.depart : Theme.emphasized
             }
         }
 
-        component CardRegion: Region {
-            property Item card
+        BarSheet {
+            id: sheet
 
-            item: Theme.blur ? card : null
-            radius: 24
-        }
+            anchors.fill: parent
+            align: "barEnd"
+            // Opens out of the corner where the bar meets the screen edge: with the first
+            // notification it grows wider as it grows taller (and the other way round with
+            // the last), so it comes out diagonally. Without a jump for the padding.
+            fullWidth: win.width_ * Math.min(1, stack.height / 90)
+            fullHeight: stack.height + Math.min(stack.height, 8)
+            grow: win.grow
 
-        Column {
-            id: stack
+            // The shell's popups against the bar, the notifications after them (both newest
+            // against the bar). Full width all along, held against the corner while the
+            // surface opens.
+            Item {
+                id: stack
 
-            x: parent.width - width - Theme.gap
-            y: Theme.gap + win.below
-            width: win.cardWidth
+                readonly property bool fromBottom: Theme.barEdge === "bottom"
 
-            // Along with the panel growing out of the bar and back.
-            Behavior on y {
-                NumberAnimation {
-                    duration: 420
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.emphasized
+                x: Theme.barEdge === "left" ? 0 : sheet.fullWidth - width
+                y: 4
+                width: win.width_
+                height: toasts.height + notes.height
+
+                Column {
+                    id: toasts
+
+                    y: stack.fromBottom ? notes.height : 0
+                    width: parent.width
+
+                    Repeater {
+                        model: ScriptModel {
+                            values: stack.fromBottom ? [...Toasts.items] : [...Toasts.items].reverse()
+                        }
+
+                        ToastCard {
+                            required property var modelData
+                            required property int index
+
+                            toast: modelData
+                            first: index === 0 && (!stack.fromBottom || notes.height === 0)
+                            width: toasts.width
+                        }
+                    }
                 }
-            }
-            spacing: 10
 
-            move: Transition {
-                NumberAnimation {
-                    properties: "y"
-                    duration: Theme.slow
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.2
-                }
-            }
+                Column {
+                    id: notes
 
-            Repeater {
-                model: ScriptModel {
-                    values: [...server.trackedNotifications.values].reverse()
-                }
+                    y: stack.fromBottom ? 0 : toasts.height
+                    width: parent.width
 
-                NotificationCard {
-                    required property Notification modelData
+                    Repeater {
+                        model: ScriptModel {
+                            // Newest against the bar: on top, or at the bottom under a bottom bar.
+                            values: stack.fromBottom ? [...server.trackedNotifications.values] : [...server.trackedNotifications.values].reverse()
+                        }
 
-                    notification: modelData
-                    width: stack.width
+                        NotificationCard {
+                            required property Notification modelData
+                            required property int index
+
+                            notification: modelData
+                            first: index === 0 && (stack.fromBottom || toasts.height === 0)
+                            width: notes.width
+                        }
+                    }
                 }
             }
         }

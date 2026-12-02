@@ -3,8 +3,11 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import qs.services
 
 // IPC for keybinds: `gravity-shell ipc call volume increase`, `... powerProfile cycle`.
+// A change of power mode from outside the panels (that keybind, powerprofilesctl) shows a
+// popup in the notifications' corner (Toasts).
 Scope {
     id: root
 
@@ -48,6 +51,28 @@ Scope {
 
         function get(): real {
             return root.sink?.audio?.volume ?? 0;
+        }
+    }
+
+    // The power mode popup. Not while the quick panel or the battery panel is open, which
+    // show the mode themselves, nor for the mode read at startup.
+    property bool profileSettled: false
+
+    Timer {
+        running: true
+        interval: 1500
+        onTriggered: root.profileSettled = true
+    }
+
+    Connections {
+        target: PowerProfiles
+
+        function onProfileChanged(): void {
+            if (!root.profileSettled || Panels.quick !== "" || Panels.battery !== "")
+                return;
+            const p = PowerProfiles.profile;
+            const [icon, label] = p === PowerProfile.PowerSaver ? ["\u{f032a}", I18n.tr("Saver")] : p === PowerProfile.Performance ? ["\u{f04c5}", I18n.tr("Performance")] : ["\u{f05d1}", I18n.tr("Balanced")];
+            Toasts.show("power-profile", icon, I18n.tr("Power mode"), label);
         }
     }
 

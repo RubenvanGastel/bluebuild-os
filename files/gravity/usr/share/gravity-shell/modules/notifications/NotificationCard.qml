@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Notifications
 import qs.services
 
+// One notification in the surface growing out of the bar (Notifications.qml).
 Item {
     id: card
 
@@ -19,79 +19,55 @@ Item {
     // Seconds; the sender's timeout if it gave one, else 6s. Critical ones stay.
     readonly property real lifetime: notification.expireTimeout > 0 ? notification.expireTimeout : 6
     property bool leaving: false
-    property real bob: 0
+    // Not the newest: a divider above it separates it from the one before.
+    property bool first: true
 
-    implicitHeight: body.implicitHeight + 28
+    // How far it has opened (its height, 0 to 1), and how faded it is (0 = fully there).
+    property real shown: 0
+    property real fade: 1
+    // The edge the bar is on, which it comes out of.
+    readonly property string edge: Theme.barEdge
+
+    readonly property real full: body.implicitHeight + 28
+    implicitHeight: full * shown
     height: implicitHeight
-
-    // Float in from the right with a slight tilt.
-    x: 60
-    opacity: 0
-    rotation: 3
-
-    // While tilted it is drawn flat into a texture with room around it for the shadow, which
-    // is then tilted with smooth filtering: tilted directly, its straight edges would be
-    // jagged steps. Upright it is drawn directly, so the text stays crisp.
-    layer.enabled: rotation !== 0
-    layer.smooth: true
-    layer.sourceRect: Qt.rect(-24, -24, width + 48, height + 48)
+    clip: shown < 1
 
     Component.onCompleted: arrive.start()
 
+    // Room opens up in the surface and it comes out of the corner into it, fading in.
     ParallelAnimation {
         id: arrive
 
         NumberAnimation {
             target: card
-            property: "x"
-            to: 0
-            duration: 650
-            easing.type: Easing.OutBack
-            easing.overshoot: 1.3
-        }
-        NumberAnimation {
-            target: card
-            property: "opacity"
+            property: "shown"
             to: 1
-            duration: 260
+            duration: 420
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.emphasized
         }
-        NumberAnimation {
-            target: card
-            property: "rotation"
-            to: 0
-            duration: 900
-            easing.type: Easing.OutElastic
-            easing.amplitude: 1
-            easing.period: 0.5
-        }
-    }
-
-    // Gentle hover in place.
-    SequentialAnimation on bob {
-        loops: Animation.Infinite
-        running: !card.leaving
-        NumberAnimation {
-            to: 1
-            duration: 2200
-            easing.type: Easing.InOutSine
-        }
-        NumberAnimation {
-            to: -1
-            duration: 2200
-            easing.type: Easing.InOutSine
+        SequentialAnimation {
+            PauseAnimation {
+                duration: 60
+            }
+            NumberAnimation {
+                target: card
+                property: "fade"
+                to: 0
+                duration: 320
+                easing.type: Easing.OutCubic
+            }
         }
     }
 
-    transform: Translate {
-        y: card.bob * 2.5
-    }
-
-    // Leaving: the card is pulled off to the right, over the screen edge, with a slight
-    // tilt; dismissed ones go a little quicker, as if flicked.
+    // Leaving: it fades, drawing back toward the corner (quicker when dismissed), then the
+    // surface closes up where it was.
     function leave(dismissed: bool): void {
         if (leaving)
             return;
         leaving = true;
+        arrive.stop();
         fallAnim.dismissed = dismissed;
         fallAnim.start();
     }
@@ -115,22 +91,20 @@ Item {
         property bool dismissed: false
         property NotificationAction action: null
 
-        ParallelAnimation {
-            NumberAnimation {
-                target: card
-                property: "x"
-                to: card.width + 60
-                duration: fallAnim.dismissed ? 340 : 480
-                easing.type: Easing.InBack
-                easing.overshoot: 1.2
-            }
-            NumberAnimation {
-                target: card
-                property: "rotation"
-                to: 4
-                duration: fallAnim.dismissed ? 340 : 480
-                easing.type: Easing.InQuad
-            }
+        NumberAnimation {
+            target: card
+            property: "fade"
+            to: 1
+            duration: fallAnim.dismissed ? 180 : 280
+            easing.type: Easing.InQuad
+        }
+        NumberAnimation {
+            target: card
+            property: "shown"
+            to: 0
+            duration: 320
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.emphasized
         }
         ScriptAction {
             script: {
@@ -154,22 +128,45 @@ Item {
         id: hover
     }
 
-    // The bar's surface; critical ones get an error-coloured ring.
+    // Between it and the newer one above.
     Rectangle {
-        anchors.fill: parent
-        radius: 24
-        color: Theme.surface
-        border.width: card.critical ? 2 : 0
-        border.color: Theme.rose
-
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: !Theme.blur
-            shadowColor: Qt.rgba(0, 0, 0, 0.45)
-            shadowBlur: 0.6
-            shadowVerticalOffset: 4
-        }
+        visible: !card.first
+        x: 20
+        width: parent.width - 40
+        height: 1
+        color: Theme.dusk
+        opacity: card.shown
     }
+
+    // Everything else. It comes in diagonally out of the corner the surface sits in (where the
+    // bar meets the screen edge) and draws back toward it when it leaves.
+    Item {
+        id: content
+
+        width: parent.width
+        height: card.full
+        // How far it is toward the corner: on the way in, and drawing back on the way out.
+        readonly property real away: (1 - card.shown) + (card.leaving ? 0.5 * card.fade : 0)
+        // The corner the surface sits in: at the bar's far end, against the screen edge.
+        readonly property int dx: card.edge === "left" ? -1 : 1
+        readonly property int dy: card.edge === "top" ? -1 : 1
+
+        x: dx * away * 56
+        y: dy * away * 32
+        scale: 1 - 0.08 * away
+        transformOrigin: card.edge === "top" ? (dx > 0 ? Item.TopRight : Item.TopLeft) : (dx > 0 ? Item.BottomRight : Item.BottomLeft)
+        opacity: 1 - card.fade
+
+        // Critical ones: an error-coloured stripe along their side.
+        Rectangle {
+            visible: card.critical
+            x: 6
+            y: 14
+            width: 4
+            height: parent.height - 28
+            radius: 2
+            color: Theme.rose
+        }
 
     RowLayout {
         id: body
@@ -339,6 +336,8 @@ Item {
                 }
             }
         }
+    }
+
     }
 
     // Clicking the card body runs its default action if it has one (and dismisses it);

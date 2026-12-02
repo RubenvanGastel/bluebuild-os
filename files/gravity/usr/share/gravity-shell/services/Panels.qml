@@ -13,8 +13,6 @@ Singleton {
 
     // Output the quick panel is open on; "" = closed.
     property string quick: ""
-    // Height the open quick panel takes below a top bar, so notifications can go under it.
-    property real quickHeight: 0
 
     function toggleQuick(output: string): void {
         quick = quick === output ? "" : output;

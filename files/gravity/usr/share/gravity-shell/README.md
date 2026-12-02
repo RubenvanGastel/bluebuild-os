@@ -35,7 +35,9 @@ rest, and bold [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+
   laptops), a status pill (network, Bluetooth and a volume icon) and a clock.
 - **App launcher** (`Super+Space`, or its button in the bar): the bar grows into a card in
   the middle of the bar, or at its start or far end (Settings > Launcher; the button stays at
-  the start of the bar, and Settings > Bar can hide it), with a search field and your apps, the ones you start most first. Search is
+  the start of the bar, and Settings > Bar can hide it). With the frame bar style it can also
+  come out of another screen edge, e.g. up from the bottom, where the search field sits
+  against the edge and the best match just above it, with a search field and your apps, the ones you start most first. Search is
   forgiving, like GNOME's: an app is found by its name, what kind of app it is, its keywords
   and its id, in English and Dutch whatever language you use, so `files`, `bestanden`,
   `explore`, `explorer` and `nautilus` all find Files; letters in order (`ffx` for
@@ -117,8 +119,15 @@ rest, and bold [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+
   comments in the `binds` block of your niri config (a comment after a blank line starts
   one) and each bind shows its `hotkey-overlay-title`, or else its action. Esc or a click
   outside closes.
-- **Notifications**: solid rounded cards drift in from the right, with the first action as an
-  accent pill and the others tonal; when they expire they fall away.
+- **Notifications**: the bar grows into a surface at its far end, flowing into the screen
+  edge as the quick panel does, and each notification slides in from the edge, newest
+  against the bar, with the first action as an accent pill and the others tonal. The surface
+  stretches as more arrive and closes up as they slide back into the edge when they expire
+  or are dismissed; while the quick panel is open there, they tuck into the bar.
+  The shell's own short popups show there too, against the bar: changing the power mode
+  with `Super+P` (or `powerprofilesctl`) pops up the new mode, and pressing it again updates
+  that popup. These are not notifications: they don't go through the notification server
+  and are never kept.
 - **Lock screen** (`Super+Alt+L`, after 10 idle minutes, and before every suspend): your wallpaper blurs in behind a
   bold clock, the date in a tonal pill and a password pill.
 - **Password prompt for apps** (polkit): when an app or `pkexec` needs an administrator
@@ -149,6 +158,7 @@ picker write it, storing only settings that differ from the defaults:
   "barStyle": "edge",
   "barLauncher": true,
   "launcherPosition": "center",
+  "launcherEdge": "",
   "launcherBadges": true,
   "barWorkspaces": true,
   "barTitle": true,
@@ -162,7 +172,7 @@ picker write it, storing only settings that differ from the defaults:
 
 `"colors"` is `"default"`, `"accent"` (made from `"accent"`, a `#rrggbb` colour) or
 `"wallpaper"`; `"appearanceMode"` is `"manual"`, `"wallpaper"` or `"sun"`; `"barPosition"` is `"top"`, `"bottom"`, `"left"`
-or `"right"`; `"barStyle"` is `"edge"`, `"floating"` or `"frame"`; `"launcherPosition"` is `"left"`, `"center"` or `"right"`; `"language"` is `""` (the system's) or a
+or `"right"`; `"barStyle"` is `"edge"`, `"floating"` or `"frame"`; `"launcherPosition"` is `"left"`, `"center"` or `"right"`; `"launcherEdge"` (frame style only) is `""` (the bar's) or `"top"`, `"bottom"`, `"left"` or `"right"`; `"language"` is `""` (the system's) or a
 language code such as `"nl"`. Generated colours are cached in
 `~/.cache/gravity-shell/colors.json`. matugen can't read `.jxl` images, so with those the
 default colours are used. From a terminal:

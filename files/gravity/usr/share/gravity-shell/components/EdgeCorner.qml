@@ -5,13 +5,14 @@ import qs.services
 // along the bar from its start (the left or top end), `v` away from the screen edge into the
 // screen. `near` fills the side of the square toward the edge, `high` the side toward the
 // bar's far end. Its parent must cover the whole screen (or a copy of it, as the picker's).
+// `edge` is the bar's unless set: a panel growing out of the frame on another edge.
 InvertedCorner {
     property real u
     property real v
     property bool near: true
     property bool high: false
 
-    readonly property string edge: Theme.barEdge
+    property string edge: Theme.barEdge
 
     x: edge === "left" ? v : edge === "right" ? parent.width - v - size : u
     y: edge === "top" ? v : edge === "bottom" ? parent.height - v - size : u

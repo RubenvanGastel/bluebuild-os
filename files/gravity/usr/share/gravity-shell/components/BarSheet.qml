@@ -9,6 +9,8 @@ import qs.services
 // screen-sized window with it and put the contents in it; they keep their own size and
 // are uncovered from the bar outwards as `grow` goes from 0 to 1. With the floating bar
 // (Theme.barStyle) it is a separate card, rounded all round, Theme.gap under the bar.
+// With the frame style it can also grow out of the frame along another screen edge (`edge`);
+// "the bar" below then means that edge's band of the frame.
 Item {
     id: root
 
@@ -51,19 +53,26 @@ Item {
         }
     }
 
-    readonly property string edge: Theme.barEdge
-    readonly property bool vertical: Theme.barVertical
-    readonly property real bar: Theme.barSize
+    // The screen edge it grows out of: the bar's, or with the frame any other.
+    property string edge: Theme.barEdge
+    readonly property bool alongBar: edge === Theme.barEdge
+    readonly property bool vertical: edge === "left" || edge === "right"
+    // How thick the bar (or the frame there) is.
+    readonly property real bar: alongBar ? Theme.barSize : Theme.frameSize
     readonly property real corner: Theme.barCorner
-    readonly property bool floating: Theme.barStyle === "floating"
+    readonly property bool floating: Theme.barStyle === "floating" && alongBar
     // From the screen edge to the card's side toward the bar.
     readonly property real from: floating ? Theme.barOuter + Theme.gap : bar
 
     // Along the bar: its length, the card's length and where the card starts.
     readonly property real length: vertical ? height : width
     // Where the bar's ends are, as far as cards go: the frame, or the floating bar's ends.
-    readonly property real lo: floating ? Theme.barInset : Theme.frameSize
-    readonly property real hi: length - lo
+    // On another edge, between the frame (or the bar) at its two ends.
+    function across(side: string): real {
+        return Theme.barEdge === side ? Theme.barSize : Theme.frameSize;
+    }
+    readonly property real lo: floating ? Theme.barInset : alongBar ? Theme.frameSize : across(vertical ? "top" : "left")
+    readonly property real hi: length - (floating ? Theme.barInset : alongBar ? Theme.frameSize : across(vertical ? "bottom" : "right"))
     readonly property real span: vertical ? fullHeight : fullWidth
     readonly property real start: {
         if (align === "barEnd")
@@ -101,6 +110,7 @@ Item {
         size: root.cornerNow
         high: true
         fill: Theme.surface
+        edge: root.edge
     }
 
     // Joins its far end to the bar.
@@ -112,6 +122,7 @@ Item {
         v: root.bar
         size: root.cornerNow
         fill: Theme.surface
+        edge: root.edge
     }
 
     // At the bar's end: the curve there rides along on the card's outer edge.
@@ -124,6 +135,7 @@ Item {
         size: root.corner
         high: true
         fill: Theme.surface
+        edge: root.edge
     }
 
     // At the bar's start, the same on the other side.
@@ -135,6 +147,7 @@ Item {
         v: root.bar + root.depth
         size: root.corner
         fill: Theme.surface
+        edge: root.edge
     }
 
     // Floating, a soft shadow like niri's windows have (not under a see-through card).

@@ -338,10 +338,13 @@
   "the system": "het systeem",
   "Package badges": "Pakketlabels",
   "System": "Systeem",
-  "Where it opens": "Waar hij opent",
-  "Along the bar. Its button stays at the start.": "Langs de balk. De knop blijft aan het begin.",
   "Where each app comes from: Flatpak, AppImage or %1.": "Waar elke app vandaan komt: Flatpak, AppImage of %1.",
   "Launcher": "Launcher",
   "Search results": "Zoekresultaten",
-  "At the start of the bar. Super+Space opens it either way.": "Aan het begin van de balk. Super+Spatie opent hem hoe dan ook."
+  "At the start of the bar. Super+Space opens it either way.": "Aan het begin van de balk. Super+Spatie opent hem hoe dan ook.",
+  "Opens from": "Komt uit",
+  "The frame runs along every edge, so the launcher can come out of any of them.": "Het kader loopt langs elke rand, dus de launcher kan uit elk ervan komen.",
+  "Only with the Frame bar style; otherwise it comes out of the bar.": "Alleen met de balkstijl Kader; anders komt hij uit de balk.",
+  "Position along the edge": "Plek langs de rand",
+  "Its button stays at the start of the bar.": "De knop blijft aan het begin van de balk."
 }

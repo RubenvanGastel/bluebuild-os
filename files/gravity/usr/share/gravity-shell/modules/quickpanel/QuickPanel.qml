@@ -129,14 +129,6 @@ Scope {
                 window: win
             }
 
-            // Notifications move down below the panel while it is open.
-            Binding {
-                target: Panels
-                property: "quickHeight"
-                value: Theme.barEdge === "top" ? sheet.full : 0
-                when: root.open
-            }
-
             // The bar's surface growing down into the panel (0 = just the bar, 1 = full
             // size), and the controls showing in it once there is room.
             property real grow: 0

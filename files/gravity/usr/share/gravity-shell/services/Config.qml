@@ -54,6 +54,9 @@ Singleton {
     // Where along the bar the launcher (and its button) opens: "left", "center" or "right"
     // (along a side: top, middle, bottom).
     property alias launcherPosition: adapter.launcherPosition
+    // With the frame bar style, the screen edge the launcher comes out of: "" for the bar's,
+    // or "top", "bottom", "left" or "right" (Theme.launcherEdge).
+    property alias launcherEdge: adapter.launcherEdge
     // Badges in the launcher for where an app comes from: Flatpak, AppImage, or the
     // distribution's own packages (with its logo).
     property alias launcherBadges: adapter.launcherBadges
@@ -171,6 +174,7 @@ Singleton {
             barStyle: "edge",
             barLauncher: true,
             launcherPosition: "center",
+            launcherEdge: "",
             launcherBadges: true,
             barWorkspaces: true,
             barTitle: true,
@@ -240,6 +244,7 @@ Singleton {
             property string barStyle: root.defaults.barStyle
             property bool barLauncher: root.defaults.barLauncher
             property string launcherPosition: root.defaults.launcherPosition
+            property string launcherEdge: root.defaults.launcherEdge
             property bool launcherBadges: root.defaults.launcherBadges
             property bool barWorkspaces: root.defaults.barWorkspaces
             property bool barTitle: root.defaults.barTitle

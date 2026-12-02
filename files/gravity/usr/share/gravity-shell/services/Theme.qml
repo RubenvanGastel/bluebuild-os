@@ -237,6 +237,9 @@ Singleton {
     readonly property string barEdge: ["top", "bottom", "left", "right"].includes(Config.barPosition) ? Config.barPosition : "top"
     readonly property bool barVertical: barEdge === "left" || barEdge === "right"
     // Where along the bar the app launcher sits: "left", "center" or "right" (Config).
+    // The screen edge it comes out of: the bar's, or with the frame (which runs along every
+    // edge) the one chosen in the settings.
+    readonly property string launcherEdge: barStyle === "frame" && ["top", "bottom", "left", "right"].includes(Config.launcherEdge) ? Config.launcherEdge : barEdge
     readonly property string launcherPosition: ["left", "center", "right"].includes(Config.launcherPosition) ? Config.launcherPosition : "center"
     // "edge": against the screen edge, curving into the screen. "floating": a fully rounded
     // bar Theme.gap from the edge, with panels as separate cards under it. "frame": as

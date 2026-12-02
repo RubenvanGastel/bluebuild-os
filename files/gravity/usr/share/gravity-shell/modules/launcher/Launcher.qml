@@ -11,7 +11,8 @@ import qs.services
 // and the rest slide to their new places while the card stretches to fit. Up/Down or Tab
 // pick one, Enter or a click starts it, Esc or a click outside closes. A badge at the end of
 // a row tells where the app comes from (Flatpak, AppImage, the distribution), as chosen in
-// Settings > Bar.
+// Settings > Launcher. With the frame bar style it can come out of any screen edge; from the
+// bottom the search field sits against the edge with the best match just above it.
 Scope {
     id: root
 
@@ -20,6 +21,10 @@ Scope {
     property bool shown: false
     // Screen it is on; kept while closing, when Panels.launcher is already empty.
     property string screenName: ""
+
+    // The screen edge it grows out of; from below everything is upside down.
+    readonly property string edge: Theme.launcherEdge
+    readonly property bool fromBelow: edge === "bottom"
 
     // Size of a result and how many show before the list scrolls.
     readonly property int rowHeight: 56
@@ -64,6 +69,8 @@ Scope {
             }
 
             property string query: ""
+            // Where the mouse was last seen over a result, in window coordinates.
+            property var pointer: null
             readonly property var results: Apps.search(query)
 
             // Back to the best match whenever the results change.
@@ -188,6 +195,7 @@ Scope {
 
                 anchors.fill: parent
                 // Against the bar's start or far end, or centred along it.
+                edge: root.edge
                 align: Theme.launcherPosition === "left" ? "barStart" : Theme.launcherPosition === "right" ? "barEnd" : "centre"
                 at: length / 2
                 fullWidth: 520
@@ -201,7 +209,7 @@ Scope {
                     opacity: win.reveal
 
                     transform: Translate {
-                        y: (1 - win.reveal) * -10
+                        y: (1 - win.reveal) * (root.fromBelow ? 10 : -10)
                     }
 
                     // --- the search field -------------------------------------------------
@@ -209,7 +217,7 @@ Scope {
                         id: search
 
                         x: 16
-                        y: 16
+                        y: root.fromBelow ? list.y + list.height + 10 : 16
                         width: parent.width - 32
                         height: 50
                         radius: 25
@@ -258,9 +266,12 @@ Scope {
                                     Panels.closeLauncher();
                                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                     win.launch(list.currentIndex >= 0 ? win.results[list.currentIndex] : null);
-                                } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || (ctrl && (event.key === Qt.Key_N || event.key === Qt.Key_J))) {
+                                } else if (event.key === Qt.Key_Tab || (ctrl && (event.key === Qt.Key_N || event.key === Qt.Key_J))) {
                                     win.move(1);
-                                } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || (ctrl && (event.key === Qt.Key_P || event.key === Qt.Key_K))) {
+                                } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+                                    // On screen: down goes down the list, whichever way it runs.
+                                    win.move((event.key === Qt.Key_Down) !== root.fromBelow ? 1 : -1);
+                                } else if (event.key === Qt.Key_Backtab || (ctrl && (event.key === Qt.Key_P || event.key === Qt.Key_K))) {
                                     win.move(-1);
                                 } else if (event.key === Qt.Key_PageDown) {
                                     list.currentIndex = Math.min(list.count - 1, list.currentIndex + root.maxRows);
@@ -287,9 +298,15 @@ Scope {
                         id: list
 
                         x: 10
-                        y: search.y + search.height + 10
+                        y: root.fromBelow ? 12 : search.y + search.height + 10
                         width: parent.width - 20
                         height: rows.value
+                        // From below, the best match is next to the search field.
+                        verticalLayoutDirection: root.fromBelow ? ListView.BottomToTop : ListView.TopToBottom
+                        // Shrinking keeps the top of the list in place; from below that would
+                        // push the best match out of view under the search field.
+                        onHeightChanged: if (root.fromBelow && currentIndex >= 0)
+                            positionViewAtIndex(currentIndex, ListView.Contain)
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
                         currentIndex: 0
@@ -469,8 +486,15 @@ Scope {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 // Only when the mouse itself moves, not when a row slides
-                                // under a mouse that stands still while typing.
-                                onPositionChanged: list.currentIndex = row.index
+                                // under a mouse that stands still while typing (Qt reports
+                                // that as a move too): compare where it is in the window.
+                                onPositionChanged: mouse => {
+                                    const p = mapToItem(null, mouse.x, mouse.y);
+                                    const last = win.pointer;
+                                    win.pointer = p;
+                                    if (last && (Math.abs(p.x - last.x) > 1 || Math.abs(p.y - last.y) > 1))
+                                        list.currentIndex = row.index;
+                                }
                                 onClicked: win.launch(row.modelData)
                             }
                         }
@@ -615,7 +639,7 @@ Scope {
                     // Nothing found.
                     Text {
                         anchors.horizontalCenter: list.horizontalCenter
-                        y: list.y + (root.rowHeight - height) / 2
+                        y: root.fromBelow ? list.y + list.height - (root.rowHeight + height) / 2 : list.y + (root.rowHeight - height) / 2
                         text: I18n.tr("No apps found")
                         color: Theme.textDim
                         font.family: Theme.font
