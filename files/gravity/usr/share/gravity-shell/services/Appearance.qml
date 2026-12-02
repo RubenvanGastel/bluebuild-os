@@ -101,7 +101,8 @@ Singleton {
         id: watch
 
         running: true
-        command: ["sh", "-c", "gsettings get org.gnome.desktop.interface color-scheme && exec gsettings monitor org.gnome.desktop.interface color-scheme"]
+        // Ends with the shell (see Lock.qml's sleepInhibitor).
+        command: ["setpriv", "--pdeathsig", "TERM", "sh", "-c", "gsettings get org.gnome.desktop.interface color-scheme && exec gsettings monitor org.gnome.desktop.interface color-scheme"]
         stdout: SplitParser {
             onRead: line => {
                 root.light = !line.includes("prefer-dark");

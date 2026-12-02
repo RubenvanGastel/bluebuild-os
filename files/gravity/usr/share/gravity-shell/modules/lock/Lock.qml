@@ -202,14 +202,17 @@ Scope {
         id: sleepInhibitor
 
         running: true
-        command: ["systemd-inhibit", "--what=sleep", "--mode=delay", "--who=Gravity shell", "--why=Lock the screen first", "sleep", "infinity"]
+        // These helpers never write unless something happens, so nothing tells them the
+        // shell is gone: --pdeathsig ends them with it (a stale sleep lock would hold up
+        // every suspend). The inner one ends the sleep when systemd-inhibit is stopped.
+        command: ["setpriv", "--pdeathsig", "TERM", "systemd-inhibit", "--what=sleep", "--mode=delay", "--who=Gravity shell", "--why=Lock the screen first", "setpriv", "--pdeathsig", "TERM", "sleep", "infinity"]
     }
 
     Process {
         id: sleepWatch
 
         running: true
-        command: ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1", "--object-path", "/org/freedesktop/login1"]
+        command: ["setpriv", "--pdeathsig", "TERM", "gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1", "--object-path", "/org/freedesktop/login1"]
         stdout: SplitParser {
             onRead: line => {
                 if (!line.includes(".PrepareForSleep "))
