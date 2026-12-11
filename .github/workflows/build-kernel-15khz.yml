@@ -2,9 +2,10 @@ name: build-kernel-15khz
 # Builds Fedora's kernel with the 15 kHz / interlace patches
 # (https://github.com/Redemp/linux_kernel_15khz) for the kde-retro image, as RPMs in
 # ghcr.io/<owner>/kernel-15khz. It follows the kernel of Universal Blue's kinoite-main, so
-# the kde-retro image gets the same kernel version as Fedora, with the patches. A kernel is
-# only built when kinoite-main has a new one (about 2 hours); otherwise the existing RPMs are
-# repackaged with the current install.sh.
+# the kde-retro images get the same kernel version as Fedora, with the patches. A kernel is
+# only built when kinoite-main has a new one (about 1 hour); otherwise the existing RPMs are
+# reused. The NVIDIA open modules for kde-retro-nvidia (rpms/nvidia/) are built on every run
+# (minutes), so they match negativo17's current driver when the images are built.
 on:
   schedule:
     - cron: "17 2 * * *" # before the image builds at 06:00 UTC
@@ -90,24 +91,28 @@ jobs:
           sudo docker image prune -af
           df -h /
 
-      - name: Build the kernel
-        if: steps.existing.outputs.build == 'true'
+      - name: Prepare the Secure Boot key
         env:
           # Optional: your own Secure Boot key (PEM). Without it, turn Secure Boot off.
           KERNEL_SB_KEY: ${{ secrets.KERNEL_SB_KEY }}
           KERNEL_SB_CERT: ${{ secrets.KERNEL_SB_CERT }}
         run: |
           set -euo pipefail
-          mkdir -p work/sb work/out
+          mkdir -p work/sb
           if [ -n "$KERNEL_SB_KEY" ] && [ -n "$KERNEL_SB_CERT" ]; then
             printf '%s\n' "$KERNEL_SB_KEY" >work/sb/MOK.key
             printf '%s\n' "$KERNEL_SB_CERT" >work/sb/MOK.crt
           fi
+
+      - name: Build the kernel
+        if: steps.existing.outputs.build == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p work/out
           docker run --rm -v "$PWD/work:/work" -v "$PWD/kernel-15khz:/src:ro" \
             "registry.fedoraproject.org/fedora:${{ steps.kver.outputs.fedora }}" \
             bash /src/build.sh "${{ steps.kver.outputs.kver }}" \
               "/work/linux_kernel_15khz/linux-${{ steps.kver.outputs.mm }}" /work/out
-          sudo rm -rf work/sb
 
       - name: Get the RPMs of the existing build
         if: steps.existing.outputs.build == 'false'
@@ -118,11 +123,22 @@ jobs:
           docker cp "$id:/rpms" work/out
           docker rm "$id"
 
+      - name: Build the NVIDIA modules
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD/work:/work" -v "$PWD/kernel-15khz:/src:ro" \
+            "registry.fedoraproject.org/fedora:${{ steps.kver.outputs.fedora }}" \
+            bash /src/build-nvidia.sh /work/out
+
+      - name: Remove the Secure Boot key
+        if: always()
+        run: sudo rm -rf work/sb
+
       - name: Push the image
         run: |
           set -euo pipefail
           sudo chown -R "$USER" work/out
-          cp kernel-15khz/install.sh work/out/install.sh
+          cp kernel-15khz/install.sh kernel-15khz/install-nvidia.sh work/out/
           cat >work/Containerfile <<'EOF'
           FROM scratch
           COPY out /rpms

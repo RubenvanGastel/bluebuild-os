@@ -15,6 +15,7 @@ My personal Fedora Atomic desktops: GNOME, niri with my Gravity shell, niri with
 | `ghcr.io/rubenvangastel/hyprland` | Hyprland + Caelestia shell, Intel / AMD graphics | `base-main` |
 | `ghcr.io/rubenvangastel/hyprland-nvidia` | Hyprland + Caelestia shell, NVIDIA graphics | `base-main` + NVIDIA open driver |
 | `ghcr.io/rubenvangastel/kde-retro` | KDE Plasma for CRTs (15 kHz / interlaced), Intel / AMD graphics | `kinoite-main` + 15 kHz kernel |
+| `ghcr.io/rubenvangastel/kde-retro-nvidia` | KDE Plasma for CRTs, AMD + NVIDIA graphics (hybrid laptops) | `kinoite-main` + 15 kHz kernel + NVIDIA open driver |
 
 The gravity, niri and hyprland images have no GNOME. Each recipe is put together from module lists in [`recipes/`](recipes/):
 
@@ -26,6 +27,7 @@ The gravity, niri and hyprland images have no GNOME. Each recipe is put together
 | [`gravity-modules.yml`](recipes/gravity-modules.yml) | gravity, gravity-nvidia |
 | [`dux-modules.yml`](recipes/dux-modules.yml) | niri, niri-nvidia |
 | [`hyprland-modules.yml`](recipes/hyprland-modules.yml) | hyprland, hyprland-nvidia: Hyprland, Caelestia, the greetd login screen, desktop basics |
+| [`kde-retro-modules.yml`](recipes/kde-retro-modules.yml) | kde-retro, kde-retro-nvidia: kwin-modeline, CRT ujust recipes, RetroArch |
 
 ## What's inside
 
@@ -55,12 +57,13 @@ Dev tools are installed per user, so they update themselves without an image reb
 
 Resources replaces the System Monitor, htop and nvtop that come with the base images.
 
-### CRTs: the kde-retro image
+### CRTs: the kde-retro images
 
 KDE Plasma (from Universal Blue's Kinoite) on Fedora's own kernel with the [15 kHz patches](https://github.com/Redemp/linux_kernel_15khz). The stock `amdgpu` driver refuses interlaced modes on DCN display engines; the patches allow them (DCN 1 to 4, which includes the Radeon 780M's DCN 3.1.4) and fix the PLL for low pixel clocks, so a CRT TV or arcade monitor gets real 240p, 480i and 576i.
 
-- **The kernel** is built by the [`build-kernel-15khz`](.github/workflows/build-kernel-15khz.yml) workflow (about 2 hours) whenever `kinoite-main` gets a new kernel, and published as `ghcr.io/rubenvangastel/kernel-15khz`. Run it once by hand before the first `kde-retro` build. When Fedora moves to a kernel the patches don't cover yet, the workflow fails and the image keeps the last kernel it built.
-- **Secure Boot:** the kernel isn't signed by Fedora. Either turn Secure Boot off, or add your own key as the `KERNEL_SB_KEY` and `KERNEL_SB_CERT` repository secrets (PEM, e.g. `openssl req -new -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=kernel-15khz/" -keyout MOK.key -out MOK.crt`) and run `ujust enroll-15khz-kernel-key` once.
+- **The kernel** is built by the [`build-kernel-15khz`](.github/workflows/build-kernel-15khz.yml) workflow (about an hour) whenever `kinoite-main` gets a new kernel, and published as `ghcr.io/rubenvangastel/kernel-15khz`. Run it once by hand before the first `kde-retro` build. When Fedora moves to a kernel the patches don't cover yet, the workflow fails and the image keeps the last kernel it built.
+- **NVIDIA** (`kde-retro-nvidia`): the NVIDIA open driver from negativo17, as on Universal Blue's NVIDIA images, but with the kernel modules built by the same workflow for the 15 kHz kernel (the prebuilt ones are for Fedora's kernel). They're rebuilt on every run, so they match the driver negativo17 has when the image is built. RTX 20xx / GTX 16xx and newer. The CRT must be on a port the AMD GPU drives: on hybrid laptops HDMI is often wired to NVIDIA, which gets no 15 kHz modes. To see which GPU drives which port, plug the adapter in and run `for c in /sys/class/drm/card*-*; do echo "$(basename $c) $(cat $c/status) $(basename $(readlink $c/device/driver))"; done`.
+- **Secure Boot:** the kernel isn't signed by Fedora. Either turn Secure Boot off, or add your own key as the `KERNEL_SB_KEY` and `KERNEL_SB_CERT` repository secrets (PEM, e.g. `openssl req -new -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=kernel-15khz/" -keyout MOK.key -out MOK.crt`) and run `ujust enroll-15khz-kernel-key` once. The same key signs the NVIDIA modules.
 - **Modelines:** Plasma 6.8 keeps custom modes with their full timings, but `kscreen-doctor` and System Settings can only make CVT modes. `kwin-modeline` writes exact ones, interlaced included:
   ```bash
   kwin-modeline presets                 # 240p, 480i, 576i, ... (the 15 kHz patch's modes)
@@ -92,7 +95,7 @@ Here the Flatpaks are downloaded on first boot, which takes a few minutes. If th
 Start from any Fedora Atomic install, for example Fedora Silverblue, and rebase twice:
 
 ```bash
-IMAGE=gnome             # or gnome-nvidia, gravity, gravity-nvidia, niri, niri-nvidia, hyprland, hyprland-nvidia, kde-retro
+IMAGE=gnome             # or gnome-nvidia, gravity, gravity-nvidia, niri, niri-nvidia, hyprland, hyprland-nvidia, kde-retro, kde-retro-nvidia
 
 # 1. Unsigned first, to get the signing policy
 rpm-ostree rebase ostree-unverified-registry:ghcr.io/rubenvangastel/$IMAGE:latest

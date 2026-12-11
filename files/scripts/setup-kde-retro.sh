@@ -15,3 +15,8 @@ if [ "$(wc -w <<<"$kernels")" -ne 1 ] || [[ "$kernels" != *.15khz.* ]]; then
     echo "Expected exactly one .15khz kernel in /usr/lib/modules" >&2
     exit 1
 fi
+
+# kde-retro-nvidia: NVIDIA's modules must be there for that kernel
+if rpm -q nvidia-driver >/dev/null 2>&1; then
+    modinfo -k "$kernels" -n nvidia
+fi

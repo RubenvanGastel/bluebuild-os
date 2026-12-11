@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# CRT setup used by both kde-retro images (kde-retro and kde-retro-nvidia), after the step
+# that swaps in the 15 kHz kernel. Modules for all images are in shared-modules.yml.
+modules:
+  # kwin-modeline (/usr/bin) and the ujust recipes for the CRT
+  - type: files
+    files:
+      - source: kde-retro
+        destination: /
+
+  # ujust recipes, and a check that the image has the 15 kHz kernel (and NVIDIA's modules
+  # on kde-retro-nvidia)
+  - type: script
+    scripts:
+      - setup-kde-retro.sh
+
+  - type: default-flatpaks
+    configurations:
+      - notify: true
+        scope: system
+        install:
+          - org.libretro.RetroArch

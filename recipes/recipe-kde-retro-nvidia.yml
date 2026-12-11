@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+# kde-retro for laptops WITH NVIDIA (hybrid AMD + NVIDIA, e.g. Legion 5 with a 780M and an
+# RTX 50): the 15 kHz kernel for the AMD outputs, plus the NVIDIA open driver built for that
+# kernel. The CRT has to be on a port the AMD GPU drives; NVIDIA's outputs get no 15 kHz.
+# Published to ghcr.io/rubenvangastel/kde-retro-nvidia
+name: kde-retro-nvidia
+description: My KDE Plasma image for CRTs (15 kHz / interlaced kernel, AMD + NVIDIA graphics)
+
+base-image: ghcr.io/ublue-os/kinoite-main
+image-version: latest
+
+modules:
+  # The 15 kHz kernel, then NVIDIA's open modules built for it (rpms/nvidia/) with
+  # negativo17's matching driver, as on Universal Blue's NVIDIA images. The akmods module
+  # the other -nvidia images use can't be used here: its modules are for Fedora's kernel.
+  - type: containerfile
+    snippets:
+      - RUN --mount=type=bind,from=ghcr.io/rubenvangastel/kernel-15khz:latest,src=/rpms,dst=/tmp/kernel-15khz bash /tmp/kernel-15khz/install.sh /tmp/kernel-15khz && bash /tmp/kernel-15khz/install-nvidia.sh /tmp/kernel-15khz
+
+  - from-file: kde-retro-modules.yml
+  - from-file: shared-modules.yml # keep last: ends with signing and the initramfs

@@ -37,6 +37,7 @@ jobs:
           - recipe-hyprland.yml        # Hyprland + Caelestia shell, Intel/AMD
           - recipe-hyprland-nvidia.yml # Hyprland + Caelestia shell, NVIDIA
           - recipe-kde-retro.yml       # KDE Plasma + 15 kHz kernel, for CRTs (AMD)
+          - recipe-kde-retro-nvidia.yml # the same, with the NVIDIA open driver
     steps:
       - name: Build Custom Image
         uses: blue-build/github-action@v1
