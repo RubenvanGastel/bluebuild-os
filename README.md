@@ -14,6 +14,7 @@ My personal Fedora Atomic desktops: GNOME, niri with my Gravity shell, niri with
 | `ghcr.io/rubenvangastel/niri-nvidia` | niri + Dux Shell, NVIDIA graphics | `base-main` + NVIDIA open driver |
 | `ghcr.io/rubenvangastel/hyprland` | Hyprland + Caelestia shell, Intel / AMD graphics | `base-main` |
 | `ghcr.io/rubenvangastel/hyprland-nvidia` | Hyprland + Caelestia shell, NVIDIA graphics | `base-main` + NVIDIA open driver |
+| `ghcr.io/rubenvangastel/kde-retro` | KDE Plasma for CRTs (15 kHz / interlaced), Intel / AMD graphics | `kinoite-main` + 15 kHz kernel |
 
 The gravity, niri and hyprland images have no GNOME. Each recipe is put together from module lists in [`recipes/`](recipes/):
 
@@ -54,6 +55,22 @@ Dev tools are installed per user, so they update themselves without an image reb
 
 Resources replaces the System Monitor, htop and nvtop that come with the base images.
 
+### CRTs: the kde-retro image
+
+KDE Plasma (from Universal Blue's Kinoite) on Fedora's own kernel with the [15 kHz patches](https://github.com/Redemp/linux_kernel_15khz). The stock `amdgpu` driver refuses interlaced modes on DCN display engines; the patches allow them (DCN 1 to 4, which includes the Radeon 780M's DCN 3.1.4) and fix the PLL for low pixel clocks, so a CRT TV or arcade monitor gets real 240p, 480i and 576i.
+
+- **The kernel** is built by the [`build-kernel-15khz`](.github/workflows/build-kernel-15khz.yml) workflow (about 2 hours) whenever `kinoite-main` gets a new kernel, and published as `ghcr.io/rubenvangastel/kernel-15khz`. Run it once by hand before the first `kde-retro` build. When Fedora moves to a kernel the patches don't cover yet, the workflow fails and the image keeps the last kernel it built.
+- **Secure Boot:** the kernel isn't signed by Fedora. Either turn Secure Boot off, or add your own key as the `KERNEL_SB_KEY` and `KERNEL_SB_CERT` repository secrets (PEM, e.g. `openssl req -new -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=kernel-15khz/" -keyout MOK.key -out MOK.crt`) and run `ujust enroll-15khz-kernel-key` once.
+- **Modelines:** Plasma 6.8 keeps custom modes with their full timings, but `kscreen-doctor` and System Settings can only make CVT modes. `kwin-modeline` writes exact ones, interlaced included:
+  ```bash
+  kwin-modeline presets                 # 240p, 480i, 576i, ... (the 15 kHz patch's modes)
+  kwin-modeline add DP-1 720x480i
+  kwin-modeline add DP-1 'Modeline "2560x240" 51.84 2560 2688 2944 3312 240 243 246 261 -hsync -vsync'
+  ```
+  Log out and back in, then pick the mode in System Settings > Display & Monitor.
+- **Hardware:** the 780M has no analog output. Use a DisplayPort/USB-C to VGA adapter that passes low pixel clocks (adapters based on the Realtek RTD2166/RTD2168 are the usual choice); HDMI adapters usually stop at 25 MHz, which rules out plain 240p/480i. Without an EDID from the DAC, turn the connector on at boot with `ujust crt-connector DP-1` (or `ujust crt-connector DP-1 720x480i` to boot straight into a 15 kHz mode).
+- Modules built for the stock kernel (`kmod-*`) are left out of this image, and RetroArch is installed as a Flatpak.
+
 ### Defaults
 
 - The Compose key is **Right Alt**. For example, press Right Alt, then `'` and `e` to type é. On gravity and niri it is set once on first boot in the system keyboard settings (`localectl`), so the layout you picked in the installer stays. Hyprland reads the layout from those settings too, and uses Compose on Right Alt unless you set XKB options there.
@@ -75,7 +92,7 @@ Here the Flatpaks are downloaded on first boot, which takes a few minutes. If th
 Start from any Fedora Atomic install, for example Fedora Silverblue, and rebase twice:
 
 ```bash
-IMAGE=gnome             # or gnome-nvidia, gravity, gravity-nvidia, niri, niri-nvidia, hyprland, hyprland-nvidia
+IMAGE=gnome             # or gnome-nvidia, gravity, gravity-nvidia, niri, niri-nvidia, hyprland, hyprland-nvidia, kde-retro
 
 # 1. Unsigned first, to get the signing policy
 rpm-ostree rebase ostree-unverified-registry:ghcr.io/rubenvangastel/$IMAGE:latest
@@ -105,6 +122,8 @@ files/
   gravity/              copied into the gravity images (Gravity shell, its niri config, ujust recipes)
   dux/                  copied into the niri images (Dux Shell niri config, ujust recipes)
   hyprland/             copied into the hyprland images (Hyprland config, greetd config, Caelestia defaults, ujust recipes)
+  kde-retro/            copied into the kde-retro image (kwin-modeline, ujust recipes)
+kernel-15khz/           build and install scripts for the 15 kHz kernel (build-kernel-15khz workflow)
 iso/                    live installer image for the build-iso workflow (Flatpaks on the ISO)
 ```
 

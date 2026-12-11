@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+# KDE Plasma for CRTs: Fedora's kernel with the 15 kHz / interlace patches, so AMD graphics
+# (incl. the Radeon 780M and other DCN 3.x APUs) can send 15 kHz and interlaced modes, and
+# kwin-modeline to add exact modelines to Plasma. Intel / AMD graphics only.
+# Published to ghcr.io/rubenvangastel/kde-retro
+name: kde-retro
+description: My KDE Plasma image for CRTs (15 kHz / interlaced kernel, AMD graphics)
+
+# Universal Blue's Kinoite image (Fedora's KDE Plasma)
+base-image: ghcr.io/ublue-os/kinoite-main
+image-version: latest
+
+modules:
+  # Swap the kernel for the 15 kHz one, built by .github/workflows/build-kernel-15khz.yml.
+  # The RPMs are mounted for this step only, so they don't end up in the image.
+  - type: containerfile
+    snippets:
+      - RUN --mount=type=bind,from=ghcr.io/rubenvangastel/kernel-15khz:latest,src=/rpms,dst=/tmp/kernel-15khz bash /tmp/kernel-15khz/install.sh /tmp/kernel-15khz
+
+  # kwin-modeline (/usr/bin) and the ujust recipes for the CRT
+  - type: files
+    files:
+      - source: kde-retro
+        destination: /
+
+  - type: script
+    scripts:
+      - setup-kde-retro.sh
+
+  - type: default-flatpaks
+    configurations:
+      - notify: true
+        scope: system
+        install:
+          - org.libretro.RetroArch
+
+  - from-file: shared-modules.yml # keep last: ends with signing and the initramfs

@@ -7,6 +7,8 @@ on:
       - "**.md"
       - "iso/**" # the installer ISO has its own workflow (build-iso.yml)
       - ".github/workflows/build-iso.yml"
+      - "kernel-15khz/**" # the 15 kHz kernel has its own workflow (build-kernel-15khz.yml)
+      - ".github/workflows/build-kernel-15khz.yml"
   pull_request:
   workflow_dispatch: # allow manually triggering builds
 
@@ -34,6 +36,7 @@ jobs:
           - recipe-niri-nvidia.yml    # niri + Dux Shell, NVIDIA
           - recipe-hyprland.yml        # Hyprland + Caelestia shell, Intel/AMD
           - recipe-hyprland-nvidia.yml # Hyprland + Caelestia shell, NVIDIA
+          - recipe-kde-retro.yml       # KDE Plasma + 15 kHz kernel, for CRTs (AMD)
     steps:
       - name: Build Custom Image
         uses: blue-build/github-action@v1
