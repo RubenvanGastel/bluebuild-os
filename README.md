@@ -64,13 +64,16 @@ KDE Plasma (from Universal Blue's Kinoite) on Fedora's own kernel with the [15 k
 - **The kernel** is built by the [`build-kernel-15khz`](.github/workflows/build-kernel-15khz.yml) workflow (about an hour) whenever `kinoite-main` gets a new kernel, and published as `ghcr.io/rubenvangastel/kernel-15khz`. Run it once by hand before the first `kde-retro` build. When Fedora moves to a kernel the patches don't cover yet, the workflow fails and the image keeps the last kernel it built.
 - **NVIDIA** (`kde-retro-nvidia`): the NVIDIA open driver from negativo17, as on Universal Blue's NVIDIA images, but with the kernel modules built by the same workflow for the 15 kHz kernel (the prebuilt ones are for Fedora's kernel). They're rebuilt on every run, so they match the driver negativo17 has when the image is built. RTX 20xx / GTX 16xx and newer. The CRT must be on a port the AMD GPU drives: on hybrid laptops HDMI is often wired to NVIDIA, which gets no 15 kHz modes. To see which GPU drives which port, plug the adapter in and run `for c in /sys/class/drm/card*-*; do echo "$(basename $c) $(cat $c/status) $(basename $(readlink $c/device/driver))"; done`.
 - **Secure Boot:** the kernel isn't signed by Fedora. Either turn Secure Boot off, or add your own key as the `KERNEL_SB_KEY` and `KERNEL_SB_CERT` repository secrets (PEM, e.g. `openssl req -new -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=kernel-15khz/" -keyout MOK.key -out MOK.crt`) and run `ujust enroll-15khz-kernel-key` once. The same key signs the NVIDIA modules.
-- **Modelines:** Plasma 6.8 keeps custom modes with their full timings, but `kscreen-doctor` and System Settings can only make CVT modes. `kwin-modeline` writes exact ones, interlaced included:
+- **Modelines:** System Settings can only make CVT modes, but Plasma 6.8's `kscreenctl` takes full timings, interlace included, and KWin saves them itself. `kwin-modeline` wraps it, with the 15 kHz patch's modes as presets:
   ```bash
-  kwin-modeline presets                 # 240p, 480i, 576i, ... (the 15 kHz patch's modes)
-  kwin-modeline add DP-1 720x480i
+  kscreenctl list-outputs               # connector names, e.g. DP-1
+  kwin-modeline presets                 # 240p, 480i, 576i, ...
+  kwin-modeline set DP-1 720x480i       # add the mode and switch to it
   kwin-modeline add DP-1 'Modeline "2560x240" 51.84 2560 2688 2944 3312 240 243 246 261 -hsync -vsync'
+  kwin-modeline list DP-1
+  kwin-modeline remove DP-1 0
   ```
-  Log out and back in, then pick the mode in System Settings > Display & Monitor.
+  Then pick added modes in System Settings > Display & Monitor. `kscreenctl` doesn't revert a mode the display can't show: switch back with `kscreenctl DP-1 set-mode 1920x1080` (or a number from `kscreenctl DP-1 list-modes`). Don't edit `~/.config/kwinoutputconfig.json` by hand: KWin drops interlaced modes added there at login. Many PC CRTs (for example LaCie/Mitsubishi Diamondtron models) refuse interlaced input altogether and show "out of range" even inside their frequency limits; interlace is for TVs and arcade monitors.
 - **Hardware:** the 780M has no analog output. Use a DisplayPort/USB-C to VGA adapter that passes low pixel clocks (adapters based on the Realtek RTD2166/RTD2168 are the usual choice); HDMI adapters usually stop at 25 MHz, which rules out plain 240p/480i. Without an EDID from the DAC, turn the connector on at boot with `ujust crt-connector DP-1` (or `ujust crt-connector DP-1 720x480i` to boot straight into a 15 kHz mode).
 - Modules built for the stock kernel (`kmod-*`) are left out of this image, and RetroArch is installed as a Flatpak.
 

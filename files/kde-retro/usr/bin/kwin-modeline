@@ -1,35 +1,27 @@
 #!/usr/bin/python3
-"""Add exact modelines (interlaced, 15 kHz, ...) to KDE Plasma's display config.
+"""Add exact modelines (interlaced, 15 kHz, ...) to KDE Plasma, through kscreenctl.
 
-Plasma 6.8 keeps custom modes in ~/.config/kwinoutputconfig.json with their full timings and
-DRM flags, and KWin hands them to the kernel as they are. kscreen-doctor's addCustomMode can
-only make CVT modes (no interlace, no CRT timings), so this writes the modeline itself.
+Plasma 6.8's kscreenctl takes full modeline timings (interlace included) and hands them to
+KWin, which applies and saves them itself. Editing ~/.config/kwinoutputconfig.json directly
+does not stick: KWin drops such modes at login. This wraps kscreenctl and adds presets.
 
-  kwin-modeline list                       displays and their custom modes
+  kwin-modeline list DP-1                  custom modes of DP-1
   kwin-modeline presets                    the built-in 15/25/31 kHz modes
   kwin-modeline add DP-1 720x480i          add a preset
   kwin-modeline add DP-1 'Modeline "720x480i" 13.5 720 739 801 858 480 488 494 525 interlace -hsync -vsync'
+  kwin-modeline set DP-1 720x480i          add a preset (if needed) and switch to it
   kwin-modeline remove DP-1 0              remove custom mode 0 of DP-1
 
-KWin reads the file when it starts: log out and back in after a change, then pick the mode in
-System Settings > Display & Monitor (or: kscreen-doctor output.DP-1.mode.720x480@60).
-The display has to be in the file already: connect it and log in once.
+Find the connector name with: kscreenctl list-outputs. Back to a normal mode:
+kscreenctl DP-1 set-mode 1920x1080 (kscreenctl does not revert on its own).
+Not every display takes interlaced input: many PC CRTs refuse it ("out of range").
 """
-import json
-import os
 import shlex
-import shutil
+import subprocess
 import sys
 
-CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
-                      "kwinoutputconfig.json")
-
-# DRM_MODE_FLAG_* (include/uapi/drm/drm_mode.h)
-FLAGS = {
-    "+hsync": 0x1, "-hsync": 0x2, "+vsync": 0x4, "-vsync": 0x8,
-    "interlace": 0x10, "doublescan": 0x20, "csync": 0x40, "+csync": 0x80, "-csync": 0x100,
-}
-CUSTOM = 0x8  # OutputModeline::Flag::Custom in KWin
+# kscreenctl's flags (DRM_MODE_FLAG_*)
+FLAGS = {"+hsync": 0x1, "-hsync": 0x2, "+vsync": 0x4, "-vsync": 0x8, "interlace": 0x10}
 
 # The modes of the 15 kHz kernel patch (drm_modes_low_dotclock.c), as modelines.
 PRESETS = {
@@ -55,7 +47,7 @@ def die(msg):
 
 
 def parse_modeline(text):
-    """xrandr/X11 modeline (with or without 'Modeline' and a name) -> KWin's cvt object."""
+    """xrandr/X11 modeline (with or without 'Modeline' and a name) -> (timings, flags)."""
     if text in PRESETS:
         text = PRESETS[text]
     words = shlex.split(text)
@@ -69,70 +61,49 @@ def parse_modeline(text):
     if len(words) < 9:
         die("a modeline needs: clock(MHz) hdisp hsyncstart hsyncend htotal vdisp vsyncstart vsyncend vtotal [flags]")
     try:
-        clock = round(float(words[0]) * 1000)  # kHz, as DRM wants it
+        clock = float(words[0])
         h = [int(w) for w in words[1:5]]
         v = [int(w) for w in words[5:9]]
     except ValueError:
         die(f"not a modeline: {text}")
-    flags = 0
-    for w in words[9:]:
-        f = FLAGS.get(w.lower())
-        if f is None:
-            die(f"unknown flag {w!r} (known: {', '.join(FLAGS)})")
-        flags |= f
+    flags = [w.lower() for w in words[9:]]
+    for f in flags:
+        if f not in FLAGS:
+            die(f"unknown flag {f!r} (kscreenctl knows: {', '.join(FLAGS)})")
     if not (h[0] <= h[1] <= h[2] <= h[3] and v[0] <= v[1] <= v[2] <= v[3]):
         die("timings must grow: hdisp <= hsyncstart <= hsyncend <= htotal (same for v)")
-    return {
-        "clock": clock, "hdisplay": h[0], "hsyncStart": h[1], "hsyncEnd": h[2], "htotal": h[3],
-        "hskew": 0, "vdisplay": v[0], "vsyncStart": v[1], "vsyncEnd": v[2], "vtotal": v[3],
-        "vscan": 0, "flags": flags,
-    }
+    return clock, h, v, flags
 
 
-def describe(cvt):
-    hz = cvt["clock"] * 1000 / (cvt["htotal"] * cvt["vtotal"])
-    if cvt["flags"] & FLAGS["interlace"]:
-        hz *= 2
-    khz = cvt["clock"] / cvt["htotal"]
-    i = "i" if cvt["flags"] & FLAGS["interlace"] else ""
-    names = [n for n, f in FLAGS.items() if cvt["flags"] & f]
-    return (f'{cvt["hdisplay"]}x{cvt["vdisplay"]}{i} {hz:.2f} Hz, {khz:.2f} kHz, '
-            f'{cvt["clock"] / 1000:g} MHz {" ".join(names)}')
+def refresh(clock, h, v, flags):
+    # the same rounding as KWin/kscreenctl, so set-mode finds the mode by name
+    mhz = (round(clock * 1000) * 1000000 // h[3] + v[3] // 2) // v[3]
+    if "interlace" in flags:
+        mhz *= 2
+    return mhz / 1000
 
 
-def load():
-    if not os.path.exists(CONFIG):
-        die(f"{CONFIG} doesn't exist yet: log in to Plasma once with the display connected")
-    with open(CONFIG) as f:
-        return json.load(f)
+def describe(m):
+    clock, h, v, flags = m
+    i = "i" if "interlace" in flags else ""
+    return (f"{h[0]}x{v[0]}{i} {refresh(*m):.2f} Hz, {clock * 1000 / h[3]:.2f} kHz, "
+            f"{clock:g} MHz {' '.join(flags)}")
 
 
-def outputs(config):
-    for section in config:
-        if section.get("name") == "outputs":
-            return section.get("data", [])
-    return []
+def kscreenctl(*args):
+    try:
+        r = subprocess.run(["kscreenctl", *args], text=True, capture_output=True)
+    except FileNotFoundError:
+        die("kscreenctl not found (it comes with Plasma 6.8)")
+    if r.returncode != 0:
+        die((r.stderr or r.stdout).strip() or f"kscreenctl {' '.join(args)} failed")
+    return r.stdout
 
 
-def find_output(config, connector):
-    found = [o for o in outputs(config) if o.get("connectorName") == connector]
-    if not found:
-        names = sorted({o.get("connectorName", "?") for o in outputs(config)})
-        die(f"no display {connector} in {CONFIG} (there: {', '.join(names) or 'none'}). "
-            "Connect it and log in once, or check the name with: kscreen-doctor -o")
-    return found
-
-
-def save(config):
-    shutil.copy2(CONFIG, CONFIG + ".bak")
-    tmp = CONFIG + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(config, f, indent=4)
-    os.replace(tmp, CONFIG)
-    print(f"Saved {CONFIG} (backup: {CONFIG}.bak)")
-    if os.system("pgrep -x kwin_wayland >/dev/null 2>&1") == 0:
-        print("KWin reads this at login: log out and back in now, before changing display settings "
-              "(KWin would write its old list back).")
+def add(connector, m):
+    clock, h, v, flags = m
+    kscreenctl(connector, "add-custom-mode", f"{clock:g}", *map(str, h), *map(str, v), *flags)
+    print(f"{connector}: added {describe(m)}")
 
 
 def main(args):
@@ -143,30 +114,21 @@ def main(args):
     if cmd == "presets":
         for name, line in PRESETS.items():
             print(f"{name:10} {describe(parse_modeline(line))}")
-    elif cmd == "list":
-        for o in outputs(load()):
-            print(o.get("connectorName", "?"), o.get("edidIdentifier", ""))
-            for i, m in enumerate(o.get("customModes", [])):
-                cvt = m.get("cvt")
-                print(f"  {i}: {describe(cvt) if cvt else m}")
-    elif cmd == "add" and len(rest) >= 2:
-        config = load()
-        cvt = parse_modeline(" ".join(rest[1:]) if len(rest) > 2 else rest[1])
-        for o in find_output(config, rest[0]):
-            modes = o.setdefault("customModes", [])
-            if not any(m.get("cvt") == cvt for m in modes):
-                modes.append({"flags": CUSTOM, "cvt": cvt})
-        print(f"{rest[0]}: added {describe(cvt)}")
-        save(config)
+    elif cmd == "list" and len(rest) == 1:
+        print(kscreenctl(rest[0], "list-custom-modes"), end="")
+    elif cmd in ("add", "set") and len(rest) >= 2:
+        m = parse_modeline(" ".join(rest[1:]))
+        add(rest[0], m)
+        if cmd == "set":
+            _, h, v, _ = m
+            # kscreenctl names modes WxH@rate with the rate rounded to 2 decimals
+            name = f"{h[0]}x{v[0]}@{refresh(*m):.2f}"
+            kscreenctl(rest[0], "set-mode", name)
+            print(f"{rest[0]}: now at {name}. Back: kscreenctl {rest[0]} set-mode <mode> "
+                  f"(kscreenctl {rest[0]} list-modes)")
     elif cmd == "remove" and len(rest) == 2:
-        config = load()
-        for o in find_output(config, rest[0]):
-            modes = o.get("customModes", [])
-            idx = int(rest[1])
-            if not 0 <= idx < len(modes):
-                die(f"{rest[0]} has no custom mode {idx} (see: kwin-modeline list)")
-            modes.pop(idx)
-        save(config)
+        kscreenctl(rest[0], "remove-custom-mode", rest[1])
+        print(f"{rest[0]}: removed custom mode {rest[1]}")
     else:
         die("unknown command; see kwin-modeline --help")
 
