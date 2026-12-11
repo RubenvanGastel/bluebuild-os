@@ -40,6 +40,18 @@ done
 
 dnf -y builddep "$top/SPECS/kernel.spec"
 
+# The spec writes a FIPS checksum of vmlinuz with libkcapi's sha512hmac, which needs the
+# kernel's AF_ALG sockets; Docker on the GitHub runners doesn't allow them ("Allocation of
+# hmac(sha512) cipher failed"). Same output with openssl (libkcapi's default key).
+cat >/usr/bin/sha512hmac <<'SHIM'
+#!/usr/bin/bash
+set -euo pipefail
+for f in "$@"; do
+    printf '%s  %s\n' "$(openssl dgst -sha512 -hmac FIPS-FTW-RHT2009 -r "$f" | cut -d' ' -f1)" "$f"
+done
+SHIM
+chmod 755 /usr/bin/sha512hmac
+
 rpmbuild -bb "$top/SPECS/kernel.spec" \
     --define "_topdir $top" \
     --define "buildid .15khz" \
