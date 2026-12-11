@@ -17,6 +17,9 @@ curl -fL --retry 4 -o /etc/yum.repos.d/fedora-nvidia.repo https://negativo17.org
 mkdir -p /etc/nvidia
 echo 'MODULE_VARIANT=kernel-open' >/etc/nvidia/kernel.conf # open modules (RTX 20xx / GTX 16xx and newer)
 dnf -y install akmods gcc make xz cpio "$devel"
+# akmods also wants the kernel itself (System.map, modules dir). Its scriptlets (dracut,
+# grub) are useless in a container: skip them.
+dnf -y install --setopt=tsflags=noscripts "$out"/kernel-core-[0-9]*.rpm "$out"/kernel-modules-core-[0-9]*.rpm
 # Its scriptlet tries to build for the runner's kernel, which has no kernel-devel here: skip it
 dnf -y install --setopt=tsflags=noscripts akmod-nvidia
 
