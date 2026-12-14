@@ -10,11 +10,15 @@ modules:
         # Hyprland 0.57 (Lua config, built-in scrolling layout). Fedora has no Hyprland;
         # this is the COPR the Hyprland wiki gives for Fedora.
         - lionheartp/Hyprland
-        # Quickshell, which Caelestia runs on: the COPR the Quickshell website gives for Fedora
-        - errornointernet/quickshell
+        # Quickshell (quickshell-git, which Caelestia runs on) and Dux Greeter (dms-greeter),
+        # the same COPR the niri images use. Not errornointernet/quickshell, the COPR the
+        # Quickshell website gives: its quickshell-git is still built against Qt 6.11 and
+        # can't be installed since Fedora 45 moved to Qt 6.12.
+        - avengemedia/danklinux
         # Caelestia shell and CLI. Enabling it also adds the COPRs it builds against:
-        # errornointernet/quickshell (again), celestelove/app2unit, celestelove/libcava and
-        # brycensranch/gpu-screen-recorder-git.
+        # errornointernet/quickshell, celestelove/app2unit, celestelove/libcava and
+        # brycensranch/gpu-screen-recorder-git. dnf takes quickshell-git from danklinux,
+        # whose build is newer.
         - celestelove/caelestia
     install:
       packages:
@@ -32,8 +36,10 @@ modules:
         - grim # screenshots (Print)
         - slurp
         - libnotify # notify-send
-        # Login screen: greetd with Dux Greeter (next step; config in /etc/greetd/config.toml)
+        # Login screen: greetd with Dux Greeter, as on the gravity and niri images (config
+        # in /etc/greetd/config.toml)
         - greetd
+        - dms-greeter
         # Desktop basics, as on the niri images (PipeWire, bluez and NetworkManager are
         # already in the base image)
         - xdg-desktop-portal-gtk # file dialogs
@@ -62,17 +68,6 @@ modules:
         - wofi
         - hyprland-uwsm
         - uwsm
-
-  # Dux Greeter (dms-greeter), the login screen of the gravity and niri images. A step of its
-  # own: its COPR has a newer quickshell-git than errornointernet's, which dnf would take
-  # instead. Installed after Quickshell, dms-greeter uses the one that's already there.
-  - type: dnf
-    repos:
-      copr:
-        - avengemedia/danklinux
-    install:
-      packages:
-        - dms-greeter
 
   # Hyprland config (/etc/xdg/hypr), the greetd config, Caelestia's settings for new
   # accounts (/etc/skel), helper scripts and ujust hyprland-user-config. After dnf, so our
