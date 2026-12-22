@@ -1,13 +1,25 @@
 import QtQuick
 import qs.services
 
-// The music visualisers: whether the bar shows one, how they look and how smoothly they move.
+// Sound (volume boost) and the music visualisers: whether the bar shows one, how they look
+// and how smoothly they move.
 Column {
     id: root
 
     required property var settings
 
     spacing: 22
+
+    Section {
+        title: I18n.tr("Sound")
+
+        Toggle {
+            label: I18n.tr("Volume boost")
+            description: I18n.tr("Lets the volume go up to 150%. Above 100% the sound is amplified and can distort.")
+            checked: Config.volumeBoost
+            onToggled: on => Config.set("volumeBoost", on)
+        }
+    }
 
     Section {
         title: I18n.tr("Visualiser")

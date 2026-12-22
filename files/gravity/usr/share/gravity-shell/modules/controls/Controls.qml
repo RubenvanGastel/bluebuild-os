@@ -24,8 +24,8 @@ Scope {
         if (!sink?.ready || !audio)
             return;
         audio.muted = false;
-        // Up to 100%; the bar's scroll wheel can still go beyond that.
-        audio.volume = Math.max(0, Math.min(1, Math.round((audio.volume + delta) * 100) / 100));
+        // Up to 100%, or past it with volume boost on.
+        audio.volume = Math.max(0, Math.min(Config.maxVolume, Math.round((audio.volume + delta) * 100) / 100));
     }
 
     IpcHandler {

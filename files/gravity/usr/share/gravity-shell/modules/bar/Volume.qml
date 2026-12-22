@@ -23,7 +23,7 @@ Item {
     function setVolume(v: real): void {
         if (sink?.ready && sink?.audio) {
             sink.audio.muted = false;
-            sink.audio.volume = Math.max(0, Math.min(1.5, v));
+            sink.audio.volume = Math.max(0, Math.min(Config.maxVolume, v));
         }
     }
 

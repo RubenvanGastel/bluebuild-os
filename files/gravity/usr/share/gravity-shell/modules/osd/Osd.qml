@@ -261,7 +261,7 @@ Scope {
                 Item {
                     id: slider
 
-                    readonly property real f: win.rise > 0.6 ? Math.max(0, Math.min(1, root.value)) : 0
+                    readonly property real f: win.rise > 0.6 ? Math.max(0, Math.min(1, root.kind === "volume" ? root.value / Config.maxVolume : root.value)) : 0
                     // Briefly true after each change, like the quick panel's slider under
                     // the pointer.
                     property bool active: false

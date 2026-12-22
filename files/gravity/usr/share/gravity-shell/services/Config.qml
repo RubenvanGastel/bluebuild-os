@@ -91,6 +91,10 @@ Singleton {
     property alias blurWindows: adapter.blurWindows
     // How strong niri's blur is, 0..1 (its `blur { offset }`; 0.4 is niri's own default).
     property alias blurStrength: adapter.blurStrength
+    // Lets the volume go past 100% (to maxVolume): the keys, the quick panel slider and the
+    // bar's scroll wheel. PipeWire amplifies in software, so the top of the range can clip.
+    property alias volumeBoost: adapter.volumeBoost
+    readonly property real maxVolume: volumeBoost ? 1.5 : 1
     // Monitors (services/Displays.qml). `displays`: per monitor, by niri's "make model
     // serial", the mode ("WxH@Hz" of its own, "custom:<n>" for one of `customModes`, empty
     // for its preferred one), scale (0 = niri's), vrr ("off", "on", "on-demand") and the
@@ -194,6 +198,7 @@ Singleton {
             blur: false,
             blurWindows: false,
             blurStrength: 0.4,
+            volumeBoost: false,
             displays: ({}),
             displayLayouts: ({})
         })
@@ -264,6 +269,7 @@ Singleton {
             property bool blur: root.defaults.blur
             property bool blurWindows: root.defaults.blurWindows
             property real blurStrength: root.defaults.blurStrength
+            property bool volumeBoost: root.defaults.volumeBoost
             property var displays: root.defaults.displays
             property var displayLayouts: root.defaults.displayLayouts
         }

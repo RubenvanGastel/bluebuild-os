@@ -52,7 +52,7 @@ Scope {
     function setVolume(v: real): void {
         if (sink?.ready && sink?.audio) {
             sink.audio.muted = false;
-            sink.audio.volume = Math.max(0, Math.min(1, v));
+            sink.audio.volume = Math.max(0, Math.min(Config.maxVolume, v));
         }
     }
 
@@ -495,14 +495,15 @@ Scope {
                     SliderRow {
                         visible: root.sink !== null
                         icon: root.volumeIcon
-                        value: root.volume
+                        // The slider's full width is maxVolume (150% with volume boost on).
+                        value: root.volume / Config.maxVolume
                         dimmed: root.muted
                         label: root.muted ? I18n.tr("Muted") : Math.round(root.volume * 100) + "%"
                         iconClickable: true
                         armed: win.reveal > 0.2
                         onIconClicked: if (root.sink?.audio)
                             root.sink.audio.muted = !root.sink.audio.muted
-                        onMoved: v => root.setVolume(v)
+                        onMoved: v => root.setVolume(v * Config.maxVolume)
                     }
 
                     SliderRow {
