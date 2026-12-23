@@ -3,6 +3,8 @@
 [terminal]
 vt = 1
 
+# The session wrapper sends what the session prints to the journal (journalctl -t niri-session)
+# instead of the login screen's VT, where it showed for a moment while the desktop started.
 [default_session]
 user = "greetd"
-command = "/usr/bin/tuigreet --time --remember --remember-session --asterisks"
+command = "/usr/bin/tuigreet --time --remember --remember-session --asterisks --session-wrapper 'systemd-cat -t niri-session'"
