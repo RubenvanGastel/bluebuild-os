@@ -27,7 +27,7 @@ modules:
         - fuzzel # niri pulls it in; Dux Shell has its own launcher (Mod+Space)
 
   # niri config with the Dux Shell keybinds (/etc/niri), copied to ~/.config/niri on first
-  # login; ujust dux-greeter-sync and dux-niri-config. After dnf, so our files win.
+  # login; ujust dux-niri-config. After dnf, so our files win.
   - type: files
     files:
       - source: dux

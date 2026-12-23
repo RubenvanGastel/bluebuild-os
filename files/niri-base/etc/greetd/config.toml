@@ -1,7 +1,8 @@
-# greetd starts Dux Greeter (dms-greeter) in its own small niri session on VT 1.
+# greetd shows tuigreet, a text login screen, on VT 1. It starts the session from
+# /usr/share/wayland-sessions (niri) and needs no compositor or GPU itself.
 [terminal]
 vt = 1
 
 [default_session]
-user = "greeter"
-command = "/usr/bin/dms-greeter --command niri"
+user = "greetd"
+command = "/usr/bin/tuigreet --time --remember --remember-session --asterisks"

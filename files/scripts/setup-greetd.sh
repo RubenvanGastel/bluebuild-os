@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# gravity and niri images: keep Fedora's PAM config for the greetd login screen.
+# gravity, niri and hyprland images: fail the build when the login screen can't start,
+# instead of publishing an image nobody can log in to.
 set -euo pipefail
 
-# dms-greeter's install script writes its own /etc/pam.d/greetd when there is none, which
-# hides Fedora's /usr/lib/pam.d/greetd; Fedora's also unlocks GNOME Keyring at login.
-if [ -f /usr/lib/pam.d/greetd ]; then
-    rm -f /etc/pam.d/greetd
-fi
+config=/etc/greetd/config.toml
+greeter=$(sed -n 's/^command = "\([^ "]*\).*/\1/p' "$config")
+user=$(sed -n 's/^user = "\(.*\)"/\1/p' "$config")
+
+"$greeter" --version </dev/null
+getent passwd "$user" >/dev/null || { echo "greetd: no user '$user'" >&2; exit 1; }
+compgen -G '/usr/share/wayland-sessions/*.desktop' >/dev/null || { echo "greetd: no session to start" >&2; exit 1; }

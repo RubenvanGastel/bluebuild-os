@@ -6,7 +6,7 @@ modules:
   - type: dnf
     repos:
       copr:
-        # Quickshell and Dux Greeter (dms-greeter); Dux Shell 2.0 is still published to the
+        # Quickshell and matugen; Dux Shell 2.0 is still published to the
         # old AvengeMedia COPRs, Dux Labs' duxlabs/* COPRs only have 1.6 until DMS 2.0.1.
         - avengemedia/danklinux
     install:
@@ -15,9 +15,9 @@ modules:
         - xwayland-satellite
         - quickshell
         - matugen # wallpaper colours
-        # Login screen: greetd with Dux Greeter (config in /etc/greetd/config.toml)
+        # Login screen: greetd with tuigreet (config in /etc/greetd/config.toml)
         - greetd
-        - dms-greeter
+        - tuigreet
         # Desktop basics a GNOME image would bring along (PipeWire, bluez and
         # NetworkManager are already in the base image)
         - xdg-desktop-portal-gnome # screencasting and file dialogs in niri
@@ -37,7 +37,7 @@ modules:
         - gnome-disk-utility # Disks: format USB sticks, SMART, disk images
         - bolt # authorizes Thunderbolt/USB4 docks and devices (boltctl)
         - gnome-keyring
-        - gnome-keyring-pam # greetd unlocks the keyring at login (see setup-greetd.sh)
+        - gnome-keyring-pam # greetd unlocks the keyring at login (/usr/lib/pam.d/greetd)
         - adw-gtk3-theme # GTK 3 apps in the libadwaita look, light and dark
         - tuned-ppd # power modes (power-saver, balanced, performance) for the shell
         - xdg-user-dirs # Afbeeldingen, Documenten, ... in a new home folder
