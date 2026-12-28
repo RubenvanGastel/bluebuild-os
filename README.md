@@ -2,12 +2,12 @@
 
 [![bluebuild](https://github.com/RubenvanGastel/bluebuild-os/actions/workflows/build.yml/badge.svg)](https://github.com/RubenvanGastel/bluebuild-os/actions/workflows/build.yml)
 
-My personal Fedora Atomic desktops: GNOME, niri with my Gravity shell, niri with Dux Shell, or Hyprland with the Caelestia shell, built with [BlueBuild](https://blue-build.org) on top of [Universal Blue](https://universal-blue.org) (GNOME) and [BlueBuild's base images](https://github.com/blue-build/base-images) (the others). The images are rebuilt every day at 06:00 UTC.
+My personal Fedora Atomic desktops: GNOME, niri with my Gravity shell, niri with Dux Shell, or Hyprland with the Caelestia shell, built with [BlueBuild](https://blue-build.org) on top of [its base images](https://github.com/blue-build/base-images). The images are rebuilt every day at 06:00 UTC.
 
 | Image | For | Base |
 | --- | --- | --- |
-| `ghcr.io/rubenvangastel/gnome` | GNOME, Intel / AMD graphics | `silverblue-main` |
-| `ghcr.io/rubenvangastel/gnome-nvidia` | GNOME, NVIDIA graphics | `silverblue-main` + NVIDIA open driver |
+| `ghcr.io/rubenvangastel/gnome` | GNOME, Intel / AMD graphics | `fedora-silverblue` |
+| `ghcr.io/rubenvangastel/gnome-nvidia` | GNOME, NVIDIA graphics | `fedora-silverblue-nvidia-open` |
 | `ghcr.io/rubenvangastel/gravity` | niri + Gravity shell, Intel / AMD graphics | `fedora-base` |
 | `ghcr.io/rubenvangastel/gravity-nvidia` | niri + Gravity shell, NVIDIA graphics | `fedora-base-nvidia-open` |
 | `ghcr.io/rubenvangastel/niri` | niri + Dux Shell, Intel / AMD graphics | `fedora-base` |
@@ -20,7 +20,7 @@ The gravity, niri and hyprland images have no GNOME. Each recipe is put together
 | Module list | Used by |
 | --- | --- |
 | [`shared-modules.yml`](recipes/shared-modules.yml) | all images: terminal, zsh, flatpaks, Plymouth |
-| [`base-modules.yml`](recipes/base-modules.yml) | gravity, niri and hyprland images: `ujust` and automatic updates |
+| [`base-modules.yml`](recipes/base-modules.yml) | all images: `ujust` and automatic updates |
 | [`gnome-modules.yml`](recipes/gnome-modules.yml) | gnome, gnome-nvidia |
 | [`niri-base-modules.yml`](recipes/niri-base-modules.yml) | gravity and niri images: niri, the greetd login screen, desktop basics |
 | [`gravity-modules.yml`](recipes/gravity-modules.yml) | gravity, gravity-nvidia |
@@ -90,9 +90,7 @@ systemctl reboot
 Switching between these images takes both steps as well: the signing policy is set up per image name. The old `gnome-os` / `gnome-os-nvidia` images no longer get updates; their GNOME is now `gnome`, their niri session `gravity`.
 
 > [!NOTE]
-> **NVIDIA with Secure Boot:** the driver is signed with a key your laptop has to trust. Enroll it once with `ujust enroll-secure-boot-key`, reboot and choose *Enroll MOK*. Without it the image starts, but without the NVIDIA driver.
-> - `gravity-nvidia`, `niri-nvidia` and `hyprland-nvidia`: BlueBuild's key, password `bluebuild`. Universal Blue's key, which these images used until December 2026, doesn't work for them any more.
-> - `gnome-nvidia`: Universal Blue's key, password `universalblue`.
+> **NVIDIA with Secure Boot:** the driver is signed with BlueBuild's key, which your laptop has to trust. Enroll it once with `ujust enroll-secure-boot-key`, reboot, choose *Enroll MOK* and enter `bluebuild`. Without it the image starts, but without the NVIDIA driver. Universal Blue's key, which the images used until December 2026, doesn't work for them any more.
 >
 > The Intel / AMD images need no key: their kernel has Fedora's own signature too.
 

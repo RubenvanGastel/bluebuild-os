@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gravity, niri and hyprland images: finish what base-modules.yml installs.
+# All images: finish what base-modules.yml installs.
 set -euo pipefail
 
 # Download image updates in the background, ready for the next reboot

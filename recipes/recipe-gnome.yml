@@ -4,9 +4,11 @@
 name: gnome
 description: My GNOME image (Intel/AMD graphics)
 
-base-image: ghcr.io/ublue-os/silverblue-main
+# BlueBuild's Fedora Silverblue image
+base-image: ghcr.io/blue-build/base-images/fedora-silverblue
 image-version: latest
 
 modules:
+  - from-file: base-modules.yml
   - from-file: gnome-modules.yml
   - from-file: shared-modules.yml # keep last: ends with signing and the initramfs
