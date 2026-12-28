@@ -2,24 +2,25 @@
 
 [![bluebuild](https://github.com/RubenvanGastel/bluebuild-os/actions/workflows/build.yml/badge.svg)](https://github.com/RubenvanGastel/bluebuild-os/actions/workflows/build.yml)
 
-My personal Fedora Atomic desktops: GNOME, niri with my Gravity shell, niri with Dux Shell, or Hyprland with the Caelestia shell, built with [BlueBuild](https://blue-build.org) on top of [Universal Blue](https://universal-blue.org). The images are rebuilt every day at 06:00 UTC.
+My personal Fedora Atomic desktops: GNOME, niri with my Gravity shell, niri with Dux Shell, or Hyprland with the Caelestia shell, built with [BlueBuild](https://blue-build.org) on top of [Universal Blue](https://universal-blue.org) (GNOME) and [BlueBuild's base images](https://github.com/blue-build/base-images) (the others). The images are rebuilt every day at 06:00 UTC.
 
 | Image | For | Base |
 | --- | --- | --- |
 | `ghcr.io/rubenvangastel/gnome` | GNOME, Intel / AMD graphics | `silverblue-main` |
 | `ghcr.io/rubenvangastel/gnome-nvidia` | GNOME, NVIDIA graphics | `silverblue-main` + NVIDIA open driver |
-| `ghcr.io/rubenvangastel/gravity` | niri + Gravity shell, Intel / AMD graphics | `base-main` |
-| `ghcr.io/rubenvangastel/gravity-nvidia` | niri + Gravity shell, NVIDIA graphics | `base-main` + NVIDIA open driver |
-| `ghcr.io/rubenvangastel/niri` | niri + Dux Shell, Intel / AMD graphics | `base-main` |
-| `ghcr.io/rubenvangastel/niri-nvidia` | niri + Dux Shell, NVIDIA graphics | `base-main` + NVIDIA open driver |
-| `ghcr.io/rubenvangastel/hyprland` | Hyprland + Caelestia shell, Intel / AMD graphics | `base-main` |
-| `ghcr.io/rubenvangastel/hyprland-nvidia` | Hyprland + Caelestia shell, NVIDIA graphics | `base-main` + NVIDIA open driver |
+| `ghcr.io/rubenvangastel/gravity` | niri + Gravity shell, Intel / AMD graphics | `fedora-base` |
+| `ghcr.io/rubenvangastel/gravity-nvidia` | niri + Gravity shell, NVIDIA graphics | `fedora-base-nvidia-open` |
+| `ghcr.io/rubenvangastel/niri` | niri + Dux Shell, Intel / AMD graphics | `fedora-base` |
+| `ghcr.io/rubenvangastel/niri-nvidia` | niri + Dux Shell, NVIDIA graphics | `fedora-base-nvidia-open` |
+| `ghcr.io/rubenvangastel/hyprland` | Hyprland + Caelestia shell, Intel / AMD graphics | `fedora-base` |
+| `ghcr.io/rubenvangastel/hyprland-nvidia` | Hyprland + Caelestia shell, NVIDIA graphics | `fedora-base-nvidia-open` |
 
 The gravity, niri and hyprland images have no GNOME. Each recipe is put together from module lists in [`recipes/`](recipes/):
 
 | Module list | Used by |
 | --- | --- |
 | [`shared-modules.yml`](recipes/shared-modules.yml) | all images: terminal, zsh, flatpaks, Plymouth |
+| [`base-modules.yml`](recipes/base-modules.yml) | gravity, niri and hyprland images: `ujust` and automatic updates |
 | [`gnome-modules.yml`](recipes/gnome-modules.yml) | gnome, gnome-nvidia |
 | [`niri-base-modules.yml`](recipes/niri-base-modules.yml) | gravity and niri images: niri, the greetd login screen, desktop basics |
 | [`gravity-modules.yml`](recipes/gravity-modules.yml) | gravity, gravity-nvidia |
@@ -88,8 +89,18 @@ systemctl reboot
 
 Switching between these images takes both steps as well: the signing policy is set up per image name. The old `gnome-os` / `gnome-os-nvidia` images no longer get updates; their GNOME is now `gnome`, their niri session `gravity`.
 
-> [!NOTE]
-> **NVIDIA with Secure Boot:** enroll the Universal Blue key once with `ujust enroll-secure-boot-key`. The password is `universalblue`.
+> [!IMPORTANT]
+> **Secure Boot:** the kernel and drivers are signed with a key your laptop has to trust. Enroll it once with `ujust enroll-secure-boot-key`, reboot and choose *Enroll MOK*.
+> - gravity, niri and hyprland images (all of them): BlueBuild's key, password `bluebuild`.
+> - `gnome-nvidia`: Universal Blue's key, password `universalblue`.
+>
+> Coming from an image without BlueBuild's key (a gravity, niri or hyprland image from before 2027, GNOME or plain Fedora)? Enroll it **before** you switch or update:
+>
+> ```bash
+> curl -fsSL https://github.com/blue-build/base-images/raw/refs/heads/main/files/base/etc/pki/akmods/certs/akmods-blue-build.der -o /tmp/akmods-blue-build.der
+> sudo mokutil --import /tmp/akmods-blue-build.der
+> systemctl reboot
+> ```
 
 ## Repository layout
 
@@ -99,7 +110,7 @@ recipes/
   *-modules.yml         module lists the recipes are put together from (see above)
 files/
   gschema-overrides/    default GNOME settings
-  scripts/              build scripts (Plymouth theme, zsh, greetd, Dux, Gravity and Hyprland setup)
+  scripts/              build scripts (Plymouth theme, zsh, greetd, base, Dux, Gravity and Hyprland setup)
   shared/               copied into every image root (/)
   niri-base/            copied into the gravity and niri images (greetd config)
   gravity/              copied into the gravity images (Gravity shell, its niri config, ujust recipes)

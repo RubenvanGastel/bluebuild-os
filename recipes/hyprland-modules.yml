@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
 # Hyprland with the Caelestia shell, no GNOME: used by both hyprland images, which build
-# on Universal Blue's base images (no desktop environment). Hyprland is set up to work like
+# on BlueBuild's fedora-base images (no desktop environment). Hyprland is set up to work like
 # niri on the gravity and niri images (/etc/xdg/hypr/hyprland.lua). The desktop basics are
 # the same as in niri-base-modules.yml.
 modules:

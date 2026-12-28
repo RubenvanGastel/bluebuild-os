@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
 # niri without GNOME: used by the gravity and niri images (and their NVIDIA versions),
-# which build on Universal Blue's base images (no desktop environment). The shell itself
+# which build on BlueBuild's fedora-base images (no desktop environment). The shell itself
 # comes from gravity-modules.yml or dux-modules.yml.
 modules:
   - type: dnf

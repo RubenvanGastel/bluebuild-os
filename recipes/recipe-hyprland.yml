@@ -4,10 +4,11 @@
 name: hyprland
 description: My Hyprland + Caelestia shell image (Intel/AMD graphics)
 
-# Universal Blue's image without a desktop environment
-base-image: ghcr.io/ublue-os/base-main
+# BlueBuild's Fedora image without a desktop environment
+base-image: ghcr.io/blue-build/base-images/fedora-base
 image-version: latest
 
 modules:
+  - from-file: base-modules.yml
   - from-file: hyprland-modules.yml
   - from-file: shared-modules.yml # keep last: ends with signing and the initramfs

@@ -144,15 +144,24 @@ rsync -aAXUHK --filter='-x security.selinux' /var/lib/flatpak "\$target"
 %end
 EOF
 
-# NVIDIA images: queue the Universal Blue key for Secure Boot (password: universalblue)
-if [[ $IMAGE == *-nvidia ]]; then
-    cat >>/usr/share/anaconda/interactive-defaults.ks <<'EOF'
+# Queue the key the kernel and drivers are signed with for Secure Boot: BlueBuild's on the
+# gravity, niri and hyprland images (password: bluebuild), Universal Blue's on gnome-nvidia
+# (password: universalblue)
+mok_key=
+if [[ -f /etc/pki/akmods/certs/akmods-blue-build.der ]]; then
+    mok_key=/etc/pki/akmods/certs/akmods-blue-build.der
+    mok_password=bluebuild
+elif [[ $IMAGE == *-nvidia ]]; then
+    mok_key=/etc/pki/akmods/certs/akmods-ublue.der
+    mok_password=universalblue
+fi
+if [[ -n $mok_key ]]; then
+    cat >>/usr/share/anaconda/interactive-defaults.ks <<EOF
 
 %post --nochroot --log=/tmp/bluebuild-secureboot-key.log
-key=/etc/pki/akmods/certs/akmods-ublue.der
-if [ -d /sys/firmware/efi ] && [ -f "$key" ]; then
+if [ -d /sys/firmware/efi ] && [ -f "$mok_key" ]; then
     mokutil --timeout -1 || :
-    printf 'universalblue\nuniversalblue\n' | mokutil --import "$key" || :
+    printf '%s\n' $mok_password $mok_password | mokutil --import "$mok_key" || :
 fi
 %end
 EOF

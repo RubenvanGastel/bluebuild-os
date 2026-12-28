@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# Used by the gravity, niri and hyprland images, before their other modules. They build on
+# BlueBuild's fedora-base images (https://github.com/blue-build/base-images), because Universal
+# Blue stopped updating base-main in December 2026. This adds back the parts of base-main that
+# fedora-base doesn't have, so these images work the same as the GNOME ones (silverblue-main).
+modules:
+  - type: dnf
+    repos:
+      cleanup: true # don't leave the COPR enabled in the image
+      copr:
+        - ublue-os/packages
+    install:
+      packages:
+        - ublue-os-just # ujust
+        - ublue-os-update-services # automatic updates of the image and Flatpaks
+
+  # Universal Blue's update timers instead of BlueBuild's, so there is one set of them
+  # and `ujust toggle-updates` works
+  - type: systemd
+    system:
+      unmasked:
+        - rpm-ostreed-automatic.timer
+    user:
+      disabled:
+        - flatpak-user-updates.timer
+  - type: systemd
+    system:
+      enabled:
+        - rpm-ostreed-automatic.timer
+        - flatpak-system-update.timer
+      disabled:
+        - bootc-fetch-apply-updates.timer
+        - flatpak-system-updates.timer
+    user:
+      enabled:
+        - flatpak-user-update.timer
+
+  - type: script
+    scripts:
+      - setup-base.sh
