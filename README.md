@@ -89,18 +89,12 @@ systemctl reboot
 
 Switching between these images takes both steps as well: the signing policy is set up per image name. The old `gnome-os` / `gnome-os-nvidia` images no longer get updates; their GNOME is now `gnome`, their niri session `gravity`.
 
-> [!IMPORTANT]
-> **Secure Boot:** the kernel and drivers are signed with a key your laptop has to trust. Enroll it once with `ujust enroll-secure-boot-key`, reboot and choose *Enroll MOK*.
-> - gravity, niri and hyprland images (all of them): BlueBuild's key, password `bluebuild`.
+> [!NOTE]
+> **NVIDIA with Secure Boot:** the driver is signed with a key your laptop has to trust. Enroll it once with `ujust enroll-secure-boot-key`, reboot and choose *Enroll MOK*. Without it the image starts, but without the NVIDIA driver.
+> - `gravity-nvidia`, `niri-nvidia` and `hyprland-nvidia`: BlueBuild's key, password `bluebuild`. Universal Blue's key, which these images used until December 2026, doesn't work for them any more.
 > - `gnome-nvidia`: Universal Blue's key, password `universalblue`.
 >
-> Coming from an image without BlueBuild's key (a gravity, niri or hyprland image from before 2027, GNOME or plain Fedora)? Enroll it **before** you switch or update:
->
-> ```bash
-> curl -fsSL https://github.com/blue-build/base-images/raw/refs/heads/main/files/base/etc/pki/akmods/certs/akmods-blue-build.der -o /tmp/akmods-blue-build.der
-> sudo mokutil --import /tmp/akmods-blue-build.der
-> systemctl reboot
-> ```
+> The Intel / AMD images need no key: their kernel has Fedora's own signature too.
 
 ## Repository layout
 
