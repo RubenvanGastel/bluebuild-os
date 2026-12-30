@@ -1,20 +1,13 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
 # niri without GNOME: used by the gravity and niri images (and their NVIDIA versions),
 # which build on BlueBuild's fedora-base images (no desktop environment). The shell itself
-# comes from gravity-modules.yml or dux-modules.yml.
+# comes from gravity-modules.yml or mandara-modules.yml.
 modules:
   - type: dnf
-    repos:
-      copr:
-        # Quickshell and matugen; Dux Shell 2.0 is still published to the
-        # old AvengeMedia COPRs, Dux Labs' duxlabs/* COPRs only have 1.6 until DMS 2.0.1.
-        - avengemedia/danklinux
     install:
       packages:
         - niri
         - xwayland-satellite
-        - quickshell
-        - matugen # wallpaper colours
         # Login screen: greetd with tuigreet (config in /etc/greetd/config.toml)
         - greetd
         - tuigreet

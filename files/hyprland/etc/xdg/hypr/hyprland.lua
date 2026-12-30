@@ -164,7 +164,7 @@ hl.config({
     },
 })
 
--- niri: the same springs as the Gravity / Dux Shell niri config. Hyprland's damping is the
+-- niri: the same springs as the Gravity / niri images' niri config. Hyprland's damping is the
 -- absolute value: niri's damping-ratio × 2 × √stiffness.
 hl.curve("niriOpen", { type = "bezier", points = { { 0.16, 1 }, { 0.3, 1 } } })        -- ease-out-expo
 hl.curve("niriClose", { type = "bezier", points = { { 0.25, 0.46 }, { 0.45, 0.94 } } }) -- ease-out-quad

@@ -324,7 +324,7 @@ animations {
     // Slow down all animations by this factor. Values below 1 speed them up instead.
     // slowdown 3.0
 
-    // Gravity: the same springy animations as the Dux Shell config.
+    // Gravity: the same springy animations as the niri images.
     workspace-switch {
         spring damping-ratio=0.80 stiffness=523 epsilon=0.0001
     }

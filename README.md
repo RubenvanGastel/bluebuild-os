@@ -2,7 +2,7 @@
 
 [![bluebuild](https://github.com/RubenvanGastel/bluebuild-os/actions/workflows/build.yml/badge.svg)](https://github.com/RubenvanGastel/bluebuild-os/actions/workflows/build.yml)
 
-My personal Fedora Atomic desktops: GNOME, niri with my Gravity shell, niri with Dux Shell, or Hyprland with the Caelestia shell, built with [BlueBuild](https://blue-build.org) on top of [its base images](https://github.com/blue-build/base-images). The images are rebuilt every day at 06:00 UTC.
+My personal Fedora Atomic desktops: GNOME, niri with my Gravity shell, niri with Mandara, or Hyprland with the Caelestia shell, built with [BlueBuild](https://blue-build.org) on top of [its base images](https://github.com/blue-build/base-images). The images are rebuilt every day at 06:00 UTC.
 
 | Image | For | Base |
 | --- | --- | --- |
@@ -10,8 +10,8 @@ My personal Fedora Atomic desktops: GNOME, niri with my Gravity shell, niri with
 | `ghcr.io/rubenvangastel/gnome-nvidia` | GNOME, NVIDIA graphics | `fedora-silverblue-nvidia-open` |
 | `ghcr.io/rubenvangastel/gravity` | niri + Gravity shell, Intel / AMD graphics | `fedora-base` |
 | `ghcr.io/rubenvangastel/gravity-nvidia` | niri + Gravity shell, NVIDIA graphics | `fedora-base-nvidia-open` |
-| `ghcr.io/rubenvangastel/niri` | niri + Dux Shell, Intel / AMD graphics | `fedora-base` |
-| `ghcr.io/rubenvangastel/niri-nvidia` | niri + Dux Shell, NVIDIA graphics | `fedora-base-nvidia-open` |
+| `ghcr.io/rubenvangastel/niri` | niri + Mandara, Intel / AMD graphics | `fedora-base` |
+| `ghcr.io/rubenvangastel/niri-nvidia` | niri + Mandara, NVIDIA graphics | `fedora-base-nvidia-open` |
 | `ghcr.io/rubenvangastel/hyprland` | Hyprland + Caelestia shell, Intel / AMD graphics | `fedora-base` |
 | `ghcr.io/rubenvangastel/hyprland-nvidia` | Hyprland + Caelestia shell, NVIDIA graphics | `fedora-base-nvidia-open` |
 
@@ -24,7 +24,7 @@ The gravity, niri and hyprland images have no GNOME. Each recipe is put together
 | [`gnome-modules.yml`](recipes/gnome-modules.yml) | gnome, gnome-nvidia |
 | [`niri-base-modules.yml`](recipes/niri-base-modules.yml) | gravity and niri images: niri, the greetd login screen, desktop basics |
 | [`gravity-modules.yml`](recipes/gravity-modules.yml) | gravity, gravity-nvidia |
-| [`dux-modules.yml`](recipes/dux-modules.yml) | niri, niri-nvidia |
+| [`mandara-modules.yml`](recipes/mandara-modules.yml) | niri, niri-nvidia |
 | [`hyprland-modules.yml`](recipes/hyprland-modules.yml) | hyprland, hyprland-nvidia: Hyprland, Caelestia, the greetd login screen, desktop basics |
 
 ## What's inside
@@ -32,8 +32,8 @@ The gravity, niri and hyprland images have no GNOME. Each recipe is put together
 ### Desktops
 
 - **GNOME** with the [MoreWaita](https://github.com/somepaulo/MoreWaita) icon theme and the [Hot Edge](https://extensions.gnome.org/extension/4222/hot-edge/), [AppIndicator](https://extensions.gnome.org/extension/615/appindicator-support/) and [Alphabetical App Grid](https://extensions.gnome.org/extension/4269/alphabetical-app-grid/) extensions turned on.
-- **Gravity shell** (gravity images): [niri](https://github.com/niri-wm/niri), a scrollable-tiling Wayland compositor, with my own [Quickshell](https://quickshell.org) desktop inspired by Gravity Rush: an animated wallpaper, a bar, notifications and a lock screen ([details](files/gravity/usr/share/gravity-shell/README.md)). The shell has its own app launcher (`Super+Space`). Coming from the niri image? Run `ujust gravity-niri-config` to move the Dux `~/.config/niri` aside (keeping a backup) so niri uses the Gravity config in `/etc/niri`.
-- **Dux Shell** (niri images), formerly [DankMaterialShell](https://duxlabs.dev): niri with the Dux Shell bar, launcher (Mod+Space), notifications, lock screen and settings (Mod+Comma). On your first login `/etc/niri` is copied to `~/.config/niri`, because Dux Shell keeps its colours and keybinds in `~/.config/niri/dms/`. Already have your own `~/.config/niri`, e.g. from the gravity image? `ujust dux-niri-config` swaps it for the Dux one (keeping a backup).
+- **Gravity shell** (gravity images): [niri](https://github.com/niri-wm/niri), a scrollable-tiling Wayland compositor, with my own [Quickshell](https://quickshell.org) desktop inspired by Gravity Rush: an animated wallpaper, a bar, notifications and a lock screen ([details](files/gravity/usr/share/gravity-shell/README.md)). The shell has its own app launcher (`Super+Space`). Coming from the niri image? Run `ujust gravity-niri-config` to move its `~/.config/niri` aside (keeping a backup) so niri uses the Gravity config in `/etc/niri`.
+- **Mandara** (niri images): niri with the [Mandara](https://github.com/theHamdiz/mandara) bar, launcher (Mod+Space), sidebar (Mod+A), notifications, lock screen and settings (Studio, Mod+Comma). Mod+Shift+/ lists the keybinds. Every image build installs the newest Mandara release, so it updates with the image. On your first login `/etc/niri` is copied to `~/.config/niri` and hooked up to Mandara. A `~/.config/niri` left from Dux Shell, which these images had before, is replaced the same way (keeping a backup). Already have your own `~/.config/niri`, e.g. from the gravity image? `ujust mandara-niri-config` swaps it for this one (also keeping a backup).
 - **Caelestia shell** (hyprland images): [Hyprland](https://hypr.land) with the [Caelestia](https://github.com/caelestia-dots/shell) bar, launcher (Mod+Space), dashboard, notifications, lock screen and settings (Mod+Comma). Hyprland is set up to work like niri on the gravity images: windows open in columns on a strip that scrolls sideways (Hyprland's scrolling layout), and the keybinds do the same things, Mod+F1 lists them. A few niri actions have no Hyprland counterpart and are close stand-ins: Mod+Tab fits every column on screen instead of opening an overview, and Mod+W makes a tab group. The config is [`/etc/xdg/hypr/hyprland.lua`](files/hyprland/etc/xdg/hypr/hyprland.lua); `ujust hyprland-user-config` makes `~/.config/hypr/hyprland.lua`, which loads it and then your own settings. The focus ring takes its colour from Caelestia's wallpaper colours.
 - The gravity, niri and hyprland images log in with **tuigreet**, a text login screen (greetd). F3 picks the session, F12 shuts down or restarts.
 - A **Miku Plymouth** boot animation.
@@ -102,11 +102,11 @@ recipes/
   *-modules.yml         module lists the recipes are put together from (see above)
 files/
   gschema-overrides/    default GNOME settings
-  scripts/              build scripts (Plymouth theme, zsh, greetd, base, Dux, Gravity and Hyprland setup)
+  scripts/              build scripts (Plymouth theme, zsh, greetd, base, Mandara, Gravity and Hyprland setup)
   shared/               copied into every image root (/)
   niri-base/            copied into the gravity and niri images (greetd config)
   gravity/              copied into the gravity images (Gravity shell, its niri config, ujust recipes)
-  dux/                  copied into the niri images (Dux Shell niri config, ujust recipes)
+  mandara/              copied into the niri images (Mandara niri config, ujust recipes)
   hyprland/             copied into the hyprland images (Hyprland config, greetd config, Caelestia defaults, ujust recipes)
 iso/                    live installer image for the build-iso workflow (Flatpaks on the ISO)
 ```

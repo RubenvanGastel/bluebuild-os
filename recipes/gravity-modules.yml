@@ -2,8 +2,13 @@
 # The Gravity shell (Quickshell) on niri: used by both gravity images, after niri-base-modules.yml.
 modules:
   - type: dnf
+    repos:
+      copr:
+        - avengemedia/danklinux # quickshell and matugen
     install:
       packages:
+        - quickshell
+        - matugen # wallpaper colours
         - qt6-qtimageformats # lets Quickshell show .webp/.tiff wallpapers
         - qt6-qtmultimedia # video wallpapers (frames are taken with ffmpeg)
         - playerctl # media keys in niri

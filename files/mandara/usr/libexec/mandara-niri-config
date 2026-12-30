@@ -1,0 +1,25 @@
+#!/usr/bin/bash
+# Puts the image's niri config (/etc/niri) in ~/.config/niri and hooks Mandara into it.
+# Your own config is left alone. The one the images copied there for Dux Shell, which they
+# no longer have, is moved aside first: nothing in it would start a shell.
+set -euo pipefail
+
+dest="${XDG_CONFIG_HOME:-$HOME/.config}/niri"
+config="$dest/config.kdl"
+
+if [ -f "$config" ] && grep -Eq '^[[:space:]]*include .*"dms/binds\.kdl"' "$config"; then
+    backup="$dest.backup-dux-$(date +%Y%m%d-%H%M%S)"
+    mv "$dest" "$backup"
+    echo "Dux Shell's niri config moved to $backup"
+fi
+
+if [ ! -e "$config" ]; then
+    mkdir -p "$dest"
+    cp /etc/niri/config.kdl "$config"
+fi
+
+# Only for the image's config, and again at the next login if it failed
+if grep -q 'bluebuild-os: Mandara niri config' "$config" &&
+    ! grep -Eq '^[[:space:]]*include .*mandara/generated/niri\.kdl"' "$config"; then
+    /usr/bin/mandara setup --compositor niri --autostart
+fi

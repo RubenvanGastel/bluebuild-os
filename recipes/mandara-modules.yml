@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# Mandara (https://github.com/theHamdiz/mandara) on niri: used by both niri images, after
+# niri-base-modules.yml.
+modules:
+  - type: dnf
+    install:
+      packages:
+        # Mandara itself is installed by install-mandara.sh below. These are what its
+        # installer would layer with rpm-ostree and the image doesn't have yet.
+        - rsms-inter-fonts # Mandara's default UI font
+        - jetbrains-mono-fonts # Mandara's default monospace font
+        - sound-theme-freedesktop # shell sounds
+        - accountsservice # Users page in Studio
+        - geoclue2 # location for the weather and night light
+        - udisks2 # Drives panel
+        - upower # battery details
+        - i2c-tools # brightness of external monitors (DDC/CI)
+        - xdg-utils
+    remove:
+      packages:
+        - fuzzel # niri pulls it in; Mandara has its own launcher (Mod+Space)
+
+  # niri config with the Mandara keybinds (/etc/niri), copied to ~/.config/niri on first
+  # login; ujust mandara-niri-config. After dnf, so our files win.
+  - type: files
+    files:
+      - source: mandara
+        destination: / # copies files/mandara/* into the image root
+
+  - type: script
+    scripts:
+      - install-mandara.sh # the newest release, at every build
+      - setup-mandara.sh
+
+  - type: systemd
+    user:
+      enabled:
+        - mandara-niri-config.service # first login: ~/.config/niri; niri then starts Mandara

@@ -1,0 +1,13 @@
+[Unit]
+Description=Set up ~/.config/niri for Mandara
+# Mandara adds its rules, keybinds and autostart to ~/.config/niri/config.kdl, so niri needs
+# a config there. Runs before niri reads it.
+Before=niri.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/mandara-niri-config
+TimeoutStartSec=60
+
+[Install]
+WantedBy=niri.service

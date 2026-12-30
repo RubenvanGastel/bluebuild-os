@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# niri + Dux Shell (formerly DankMaterialShell), no GNOME, for laptops WITH NVIDIA graphics
+# niri + the Mandara shell, no GNOME, for laptops WITH NVIDIA graphics
 # Published to ghcr.io/rubenvangastel/niri-nvidia
 name: niri-nvidia
-description: My niri + Dux Shell image (NVIDIA graphics)
+description: My niri + Mandara image (NVIDIA graphics)
 
 # BlueBuild's Fedora image without a desktop environment, with the NVIDIA driver built in (open
 # kernel modules, RTX 20xx / GTX 16xx and newer), signed for Secure Boot with BlueBuild's key.
@@ -13,5 +13,5 @@ image-version: latest
 modules:
   - from-file: base-modules.yml
   - from-file: niri-base-modules.yml
-  - from-file: dux-modules.yml
+  - from-file: mandara-modules.yml
   - from-file: shared-modules.yml # keep last: ends with signing and the initramfs
