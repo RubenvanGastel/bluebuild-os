@@ -75,6 +75,7 @@ Scope {
 
             // Back to the best match whenever the results change.
             onResultsChanged: Qt.callLater(() => {
+                scroll.stop();
                 list.currentIndex = results.length > 0 ? 0 : -1;
                 list.positionViewAtBeginning();
             })
@@ -89,7 +90,7 @@ Scope {
             function move(by: int): void {
                 if (list.count === 0)
                     return;
-                list.currentIndex = (list.currentIndex + by + list.count) % list.count;
+                list.pick((list.currentIndex + by + list.count) % list.count);
             }
 
             Component.onCompleted: input.forceActiveFocus()
@@ -207,9 +208,9 @@ Scope {
                                 } else if (event.key === Qt.Key_Backtab || (ctrl && (event.key === Qt.Key_P || event.key === Qt.Key_K))) {
                                     win.move(-1);
                                 } else if (event.key === Qt.Key_PageDown) {
-                                    list.currentIndex = Math.min(list.count - 1, list.currentIndex + root.maxRows);
+                                    list.pick(Math.min(list.count - 1, list.currentIndex + root.maxRows));
                                 } else if (event.key === Qt.Key_PageUp) {
-                                    list.currentIndex = Math.max(0, list.currentIndex - root.maxRows);
+                                    list.pick(Math.max(0, list.currentIndex - root.maxRows));
                                 } else {
                                     return;
                                 }
@@ -243,13 +244,35 @@ Scope {
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
                         currentIndex: 0
-                        // Keeps the picked app in view, gliding there.
-                        highlightFollowsCurrentItem: true
-                        highlightMoveDuration: 200
-                        highlightMoveVelocity: -1
-                        highlightRangeMode: ListView.ApplyRange
-                        preferredHighlightBegin: 0
-                        preferredHighlightEnd: height
+                        // Not the list's own following of the picked app: that glides from the
+                        // one picked before, so after scrolling away from it the list would
+                        // jump back there as soon as the mouse picks another.
+                        highlightFollowsCurrentItem: false
+
+                        // Picks an app from the keyboard, gliding to it when it's out of view.
+                        function pick(i: int): void {
+                            currentIndex = i;
+                            scroll.stop();
+                            const from = contentY;
+                            positionViewAtIndex(i, ListView.Contain);
+                            const to = contentY;
+                            if (to === from)
+                                return;
+                            contentY = from;
+                            scroll.to = to;
+                            scroll.start();
+                        }
+
+                        onMovementStarted: scroll.stop()
+
+                        NumberAnimation {
+                            id: scroll
+
+                            target: list
+                            property: "contentY"
+                            duration: 200
+                            easing.type: Easing.OutCubic
+                        }
 
                         model: ScriptModel {
                             values: win.results
