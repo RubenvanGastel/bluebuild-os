@@ -174,7 +174,7 @@ Scope {
                     width: parent.width - 40
                     spacing: 14
 
-                    // --- battery, and the cog for the settings ----------------------------
+                    // --- battery, the settings and the session menu -----------------------
                     Item {
                         opacity: motion.shown(0)
                         transform: Translate {
@@ -209,7 +209,9 @@ Scope {
 
                                 Text {
                                     visible: text !== ""
+                                    width: Math.min(implicitWidth, content.width - headerButtons.width - 68)
                                     text: root.batteryText
+                                    elide: Text.ElideRight
                                     color: Theme.textDim
                                     font.family: Theme.font
                                     font.pixelSize: 13
@@ -218,43 +220,23 @@ Scope {
                             }
                         }
 
-                        Rectangle {
+                        Row {
+                            id: headerButtons
+
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 40
-                            height: 40
-                            radius: 20
-                            color: cogMouse.containsMouse ? Theme.hover(Theme.tonal, 1.25) : Theme.tonal
+                            spacing: 8
 
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: Theme.fast
-                                }
-                            }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "\u{f0493}"
-                                color: Theme.tonalInk
-                                font.family: "Symbols Nerd Font"
-                                font.pixelSize: 20
-                                rotation: cogMouse.containsMouse ? 60 : 0
-
-                                Behavior on rotation {
-                                    NumberAnimation {
-                                        duration: Theme.normal
-                                        easing.type: Easing.OutBack
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: cogMouse
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
+                            HeaderButton {
+                                icon: "\u{f0493}"
+                                turn: 60
                                 onClicked: Panels.openSettings("")
+                            }
+
+                            // The session menu, as Mod+Shift+Q.
+                            HeaderButton {
+                                icon: "\u{f0425}"
+                                onClicked: Panels.openSession(root.screenName)
                             }
                         }
                     }

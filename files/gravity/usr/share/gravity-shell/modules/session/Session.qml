@@ -6,7 +6,8 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.services
 
-// Session menu (`gravity-shell ipc call session toggle`, Mod+Shift+Q).
+// Session menu (`gravity-shell ipc call session toggle`, Mod+Shift+Q, or the power
+// button in the quick panel).
 // The screen dims and a solid card springs up from below with round buttons for lock,
 // suspend, log out, reboot, reboot into the firmware setup (when the machine has one) and
 // power off. Left/Right (or Tab) picks one, which morphs into an accent square, Enter or a
@@ -46,7 +47,8 @@ Scope {
     ]
     readonly property var actions: allActions.filter(a => a.id !== "firmware" || firmwareSetup)
 
-    function toggle(): void {
+    // On an output ("" = the focused one).
+    function toggle(output: string): void {
         if (open) {
             open = false;
             return;
@@ -56,7 +58,7 @@ Scope {
         Panels.closeMonitor();
         Panels.closeBattery();
         Panels.closeMedia();
-        targetScreen = Quickshell.screens.find(s => s.name === (Object.values(Niri.workspaces).find(w => w.is_focused)?.output ?? "")) ?? Quickshell.screens[0];
+        targetScreen = Quickshell.screens.find(s => s.name === (output || Object.values(Niri.workspaces).find(w => w.is_focused)?.output)) ?? Quickshell.screens[0];
         // Starts on Lock, the one that can't lose any work.
         index = 0;
         pending = null;
@@ -123,11 +125,21 @@ Scope {
         }
     }
 
+    // The power button in the quick panel.
+    Connections {
+        target: Panels
+
+        function onSessionRequested(output: string): void {
+            if (!root.open)
+                root.toggle(output);
+        }
+    }
+
     IpcHandler {
         target: "session"
 
         function toggle(): void {
-            root.toggle();
+            root.toggle("");
         }
 
         // lock, suspend, logout, reboot, firmware or poweroff.

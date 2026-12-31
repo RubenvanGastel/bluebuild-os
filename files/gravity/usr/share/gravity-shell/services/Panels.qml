@@ -220,6 +220,13 @@ Singleton {
         settingsRequested(page);
     }
 
+    // Asks the session menu to open on an output.
+    signal sessionRequested(string output)
+
+    function openSession(output: string): void {
+        sessionRequested(output);
+    }
+
     IpcHandler {
         target: "quickPanel"
 

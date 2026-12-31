@@ -61,7 +61,7 @@ rest, and bold [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+
   and the bar grows into a panel with the album art, title, artist and album, a large
   visualiser, a seek bar, shuffle, previous, play/pause, next and repeat, and with several
   players, which one to follow. The visualisers' frame rate is under Settings > Bar.
-- **Quick panel**: click the status pill. The cog opens the settings. Wi-Fi and Bluetooth tiles (the round icon
+- **Quick panel**: click the status pill. The cog opens the settings, the power button beside it the session menu. Wi-Fi and Bluetooth tiles (the round icon
   switches them on or off, the rest of the tile unfolds the networks or devices to connect
   to, and asks for a Wi-Fi password in place), the audio output, volume and brightness
   sliders, Light/Dark and the power mode. The volume stops at 100% unless Settings > Media >
@@ -114,7 +114,7 @@ rest, and bold [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+
   networks. *Bluetooth*: on or off, visible to other devices, your devices (connect, rename,
   trust, forget) and devices nearby to pair. *General*: the language, idle lock time, 24-hour
   time and the date. Changes apply at once. Ctrl+Tab goes through the pages, Esc closes.
-- **Session menu** (`Super+Shift+Q`): the screen dims and a card springs up with Lock,
+- **Session menu** (`Super+Shift+Q`, or the power button in the quick panel): the screen dims and a card springs up with Lock,
   Suspend (locks first), Log out, Reboot, BIOS (reboot into the firmware setup; only when the
   machine supports it) and Power off. Left/Right or Tab picks one, Enter or a click runs it,
   Esc or a click outside closes. The number keys 1-6 run one after a three-second countdown
