@@ -66,6 +66,10 @@ rest, and bold [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+
   to, and asks for a Wi-Fi password in place), the audio output, volume and brightness
   sliders, Light/Dark and the power mode. The volume stops at 100% unless Settings > Media >
   Volume boost is on, which lets it (keys, slider and scroll wheel) go up to 150%.
+- **Switching panels**: clicking another item in the bar while a panel is open doesn't close
+  it first: the card glides and stretches into the next panel, whose contents fade in on the
+  way. From closed, a panel grows out of its item in the bar, and closes back into it.
+  It moves on Material 3 Expressive's springs, as [Mandara](https://github.com/linuxmobile/mandara)'s panels do. The app launcher, away from the rest, just opens and closes.
 - **Light and dark**: the Light/Dark switch in the quick panel (or
   `gravity-shell ipc call appearance toggle`) turns the shell, niri's borders and every app
   light or dark. It sets GNOME's `color-scheme`, which GNOME (libadwaita) apps and, through

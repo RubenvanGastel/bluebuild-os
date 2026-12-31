@@ -66,7 +66,7 @@ Scope {
             // Click-through while it goes away.
             mask: root.open ? openMask : passThrough
             // The panel's surface is see-through with blur on; niri blurs behind it.
-            BackgroundEffect.blurRegion: Theme.blur ? sheet.blurRegion : null
+            BackgroundEffect.blurRegion: Theme.blur && sheet.painted ? sheet.blurRegion : null
 
             Region {
                 id: passThrough
@@ -79,81 +79,13 @@ Scope {
                 window: win
             }
 
-            // The bar's surface growing down into the panel (0 = just the bar, 1 = full
-            // size), and the contents showing in it once there is room. As the quick panel.
-            property real grow: 0
-            property real reveal: 0
+            // Opens the card out of the bar, or out of the panel that was open before it.
+            SheetMotion {
+                id: motion
 
-            Component.onCompleted: enter.start()
-
-            Connections {
-                target: root
-
-                function onOpenChanged(): void {
-                    if (root.open) {
-                        leave.stop();
-                        enter.start();
-                    } else {
-                        enter.stop();
-                        leave.start();
-                    }
-                }
-            }
-
-            ParallelAnimation {
-                id: enter
-
-                NumberAnimation {
-                    target: win
-                    property: "grow"
-                    to: 1
-                    duration: 420
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.emphasized
-                }
-                SequentialAnimation {
-                    PauseAnimation {
-                        duration: 140
-                    }
-                    NumberAnimation {
-                        target: win
-                        property: "reveal"
-                        to: 1
-                        duration: 240
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
-
-            // The reverse: the contents go first, then the surface pulls back up.
-            SequentialAnimation {
-                id: leave
-
-                ParallelAnimation {
-                    NumberAnimation {
-                        target: win
-                        property: "reveal"
-                        to: 0
-                        duration: 120
-                        easing.type: Easing.InQuad
-                    }
-                    SequentialAnimation {
-                        PauseAnimation {
-                            duration: 60
-                        }
-                        NumberAnimation {
-                            target: win
-                            property: "grow"
-                            to: 0
-                            duration: 280
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Theme.depart
-                        }
-                    }
-                }
-                ScriptAction {
-                    script: root.shown = false
-                }
+                panel: sheet
+                output: Panels.monitor
+                onGone: root.shown = false
             }
 
             // Click anywhere else to close.
@@ -169,18 +101,6 @@ Scope {
                 Keys.onEscapePressed: Panels.closeMonitor()
             }
 
-            // Full height of the panel's surface; it grows rather than jumps when the
-            // details come in.
-            property real full: content.implicitHeight + 40
-
-            Behavior on full {
-                NumberAnimation {
-                    duration: Theme.normal
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.emphasized
-                }
-            }
-
             // Centred on the pill, kept clear of the bar's ends.
             BarSheet {
                 id: sheet
@@ -188,20 +108,25 @@ Scope {
                 anchors.fill: parent
                 at: Panels.monitorAt
                 fullWidth: 440
-                fullHeight: win.full
-                grow: win.grow
+                fullHeight: content.implicitHeight + 40
+                itemSize: Panels.monitorSize
 
                 Column {
                     id: content
 
                     x: 20
-                    y: 20 - (1 - win.reveal) * 10
-                    opacity: win.reveal
+                    y: 20
+                    opacity: motion.reveal
                     width: parent.width - 40
                     spacing: 14
 
                     // --- the three figures ---------------------------------------------
                     Row {
+                        opacity: motion.shown(0)
+                        transform: Translate {
+                            y: motion.rise(0)
+                        }
+
                         width: parent.width
                         spacing: 8
 
@@ -235,6 +160,11 @@ Scope {
 
                     // --- the last minute -------------------------------------------------
                     Rectangle {
+                        opacity: motion.shown(1)
+                        transform: Translate {
+                            y: motion.rise(1)
+                        }
+
                         width: parent.width
                         height: 120
                         radius: 20
@@ -336,11 +266,21 @@ Scope {
 
                     // --- cores -------------------------------------------------------------
                     Heading {
+                        opacity: motion.shown(2)
+                        transform: Translate {
+                            y: motion.rise(2)
+                        }
+
                         text: I18n.tr("Cores")
                         aside: SysMon.cpuModel
                     }
 
                     Row {
+                        opacity: motion.shown(2)
+                        transform: Translate {
+                            y: motion.rise(2)
+                        }
+
                         id: coreRow
 
                         width: parent.width
@@ -381,12 +321,22 @@ Scope {
 
                     // --- temperatures ------------------------------------------------------
                     Heading {
+                        opacity: motion.shown(3)
+                        transform: Translate {
+                            y: motion.rise(3)
+                        }
+
                         visible: SysMon.temps.length > 0
                         text: I18n.tr("Temperatures")
                         aside: SysMon.fans.length === 0 ? "" : SysMon.fans.some(f => f.rpm > 0) ? SysMon.fans.filter(f => f.rpm > 0).map(f => f.rpm + " rpm").join(" · ") : I18n.tr("Fans off")
                     }
 
                     Flow {
+                        opacity: motion.shown(3)
+                        transform: Translate {
+                            y: motion.rise(3)
+                        }
+
                         visible: SysMon.temps.length > 0
                         width: parent.width
                         spacing: 6
@@ -442,12 +392,22 @@ Scope {
 
                     // --- memory and GPU ----------------------------------------------------
                     Heading {
+                        opacity: motion.shown(4)
+                        transform: Translate {
+                            y: motion.rise(4)
+                        }
+
                         text: I18n.tr("Memory")
                         aside: I18n.tr("%1 available", SysMon.gib(SysMon.memAvailable))
                     }
 
                     // Used by programs, then cache (given back when needed), then free.
                     Item {
+                        opacity: motion.shown(4)
+                        transform: Translate {
+                            y: motion.rise(4)
+                        }
+
                         width: parent.width
                         height: 16
 
@@ -484,6 +444,11 @@ Scope {
                     }
 
                     Row {
+                        opacity: motion.shown(4)
+                        transform: Translate {
+                            y: motion.rise(4)
+                        }
+
                         spacing: 16
 
                         Legend {
@@ -504,12 +469,22 @@ Scope {
                     }
 
                     Heading {
+                        opacity: motion.shown(5)
+                        transform: Translate {
+                            y: motion.rise(5)
+                        }
+
                         visible: SysMon.gpu >= 0
                         text: I18n.tr("Graphics")
                         aside: SysMon.vramTotal > 0 ? I18n.tr("%1 of %2 video memory", SysMon.gib(SysMon.vramUsed), SysMon.gib(SysMon.vramTotal)) : ""
                     }
 
                     Bar {
+                        opacity: motion.shown(5)
+                        transform: Translate {
+                            y: motion.rise(5)
+                        }
+
                         visible: SysMon.gpu >= 0
                         level: SysMon.gpu
                         label: root.percent(SysMon.gpu)
@@ -517,12 +492,22 @@ Scope {
 
                     // --- busiest processes -------------------------------------------------
                     Heading {
+                        opacity: motion.shown(6)
+                        transform: Translate {
+                            y: motion.rise(6)
+                        }
+
                         visible: SysMon.processes.length > 0
                         text: I18n.tr("Busiest")
                         aside: I18n.tr("% of one core")
                     }
 
                     Column {
+                        opacity: motion.shown(6)
+                        transform: Translate {
+                            y: motion.rise(6)
+                        }
+
                         visible: SysMon.processes.length > 0
                         width: parent.width
                         spacing: 2
@@ -593,6 +578,11 @@ Scope {
 
                     // --- load and uptime ---------------------------------------------------
                     Text {
+                        opacity: motion.shown(7)
+                        transform: Translate {
+                            y: motion.rise(7)
+                        }
+
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         visible: SysMon.uptime > 0

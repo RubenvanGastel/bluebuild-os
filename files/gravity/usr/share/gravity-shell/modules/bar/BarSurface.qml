@@ -210,11 +210,13 @@ Item {
             readonly property real after: root.vertical ? (clockPill.visible ? clockPill.y + clockPill.height : parent.height / 2) : (clockPill.visible ? clockPill.x + clockPill.width : parent.width / 2)
             // Middle of the pill along the bar, where the panel opens; as the monitor's.
             readonly property real centre: !shown ? -1 : root.vertical ? bar.y + y + height / 2 : bar.x + x + width / 2
+            // With its length there.
+            readonly property point place: Qt.point(centre, root.vertical ? height : width)
 
-            onCentreChanged: if (root.enabled)
-                Panels.setMediaAnchor(root.output, centre)
+            onPlaceChanged: if (root.enabled)
+                Panels.setMediaAnchor(root.output, place)
             Component.onCompleted: if (root.enabled)
-                Panels.setMediaAnchor(root.output, centre)
+                Panels.setMediaAnchor(root.output, place)
 
             visible: opacity > 0
             opacity: shown ? 1 : 0
@@ -345,11 +347,13 @@ Item {
                 // (at the far end while it's hidden). Not from the wallpaper picker's copy
                 // of the bar.
                 readonly property real centre: !Config.barStats ? 1e6 : root.vertical ? bar.y + end.y + y + height / 2 : bar.x + end.x + x + width / 2
+                // With its length there.
+                readonly property point place: Qt.point(centre, root.vertical ? height : width)
 
-                onCentreChanged: if (root.enabled)
-                    Panels.setMonitorAnchor(root.output, centre)
+                onPlaceChanged: if (root.enabled)
+                    Panels.setMonitorAnchor(root.output, place)
                 Component.onCompleted: if (root.enabled)
-                    Panels.setMonitorAnchor(root.output, centre)
+                    Panels.setMonitorAnchor(root.output, place)
 
                 visible: Config.barStats
                 implicitWidth: statsPill.implicitWidth
@@ -386,11 +390,13 @@ Item {
                 readonly property bool active: Panels.battery === root.output
                 // Middle of the pill along the bar, where the panel opens; as the monitor's.
                 readonly property real centre: !visible ? 1e6 : root.vertical ? bar.y + end.y + y + height / 2 : bar.x + end.x + x + width / 2
+                // With its length there.
+                readonly property point place: Qt.point(centre, root.vertical ? height : width)
 
-                onCentreChanged: if (root.enabled)
-                    Panels.setBatteryAnchor(root.output, centre)
+                onPlaceChanged: if (root.enabled)
+                    Panels.setBatteryAnchor(root.output, place)
                 Component.onCompleted: if (root.enabled)
-                    Panels.setBatteryAnchor(root.output, centre)
+                    Panels.setBatteryAnchor(root.output, place)
 
                 visible: Config.barBattery && battery.available
                 implicitWidth: powerPill.implicitWidth
@@ -428,6 +434,13 @@ Item {
                 id: status
 
                 readonly property bool active: Panels.quick === root.output
+                // Middle of the pill along the bar and its length there; the panel opens out of it.
+                readonly property point place: !visible ? Qt.point(1e6, 0) : root.vertical ? Qt.point(bar.y + end.y + y + height / 2, height) : Qt.point(bar.x + end.x + x + width / 2, width)
+
+                onPlaceChanged: if (root.enabled)
+                    Panels.setQuickAnchor(root.output, place)
+                Component.onCompleted: if (root.enabled)
+                    Panels.setQuickAnchor(root.output, place)
 
                 visible: Config.barStatus
                 implicitWidth: statusPill.implicitWidth

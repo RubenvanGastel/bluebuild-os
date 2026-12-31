@@ -11,18 +11,34 @@ import Quickshell.Io
 Singleton {
     id: root
 
+    // The SheetMotion of the panel opened last (null once its window is gone). The next one
+    // takes its card over, so close the others before opening one.
+    property QtObject sheetMotion: null
+
     // Output the quick panel is open on; "" = closed.
     property string quick: ""
+    // The status pill it opens out of: its middle along the bar and its length.
+    property real quickAt: 1e6
+    property real quickSize: 80
+    property var quickAnchors: ({})
+
+    function setQuickAnchor(output: string, place: point): void {
+        quickAnchors[output] = place;
+    }
 
     function toggleQuick(output: string): void {
-        quick = quick === output ? "" : output;
-        if (quick !== "") {
-            closeTray();
-            closeMonitor();
-            closeBattery();
-            closeMedia();
-            closeLauncher();
+        if (quick === output) {
+            closeQuick();
+            return;
         }
+        closeTray();
+        closeMonitor();
+        closeBattery();
+        closeMedia();
+        closeLauncher();
+        quickAt = quickAnchors[output]?.x ?? 1e6;
+        quickSize = quickAnchors[output]?.y || 80;
+        quick = output;
     }
 
     function closeQuick(): void {
@@ -52,13 +68,15 @@ Singleton {
     }
 
     // The system monitor panel: output ("" = closed) and where along the bar it centres,
-    // on its pill (each bar tells where that is on its output).
+    // on its pill (each bar tells where that is on its
+    // output, and how long the pill is: the panel opens out of it).
     property string monitor: ""
     property real monitorAt: 0
+    property real monitorSize: 80
     property var monitorAnchors: ({})
 
-    function setMonitorAnchor(output: string, at: real): void {
-        monitorAnchors[output] = at;
+    function setMonitorAnchor(output: string, place: point): void {
+        monitorAnchors[output] = place;
     }
 
     function toggleMonitor(output: string): void {
@@ -73,7 +91,8 @@ Singleton {
         closeLauncher();
         // Unknown (no bar there yet, or the pill is hidden): at the far end, kept clear of
         // the screen edge.
-        monitorAt = monitorAnchors[output] ?? 1e6;
+        monitorAt = monitorAnchors[output]?.x ?? 1e6;
+        monitorSize = monitorAnchors[output]?.y || 80;
         monitor = output;
     }
 
@@ -85,10 +104,11 @@ Singleton {
     // bar it centres, on the battery pill.
     property string battery: ""
     property real batteryAt: 0
+    property real batterySize: 80
     property var batteryAnchors: ({})
 
-    function setBatteryAnchor(output: string, at: real): void {
-        batteryAnchors[output] = at;
+    function setBatteryAnchor(output: string, place: point): void {
+        batteryAnchors[output] = place;
     }
 
     function toggleBattery(output: string): void {
@@ -101,7 +121,8 @@ Singleton {
         closeMonitor();
         closeMedia();
         closeLauncher();
-        batteryAt = batteryAnchors[output] ?? 1e6;
+        batteryAt = batteryAnchors[output]?.x ?? 1e6;
+        batterySize = batteryAnchors[output]?.y || 80;
         battery = output;
     }
 
@@ -113,10 +134,11 @@ Singleton {
     // it centres, on the visualiser pill beside the clock.
     property string media: ""
     property real mediaAt: 0
+    property real mediaSize: 80
     property var mediaAnchors: ({})
 
-    function setMediaAnchor(output: string, at: real): void {
-        mediaAnchors[output] = at;
+    function setMediaAnchor(output: string, place: point): void {
+        mediaAnchors[output] = place;
     }
 
     function toggleMedia(output: string): void {
@@ -130,7 +152,8 @@ Singleton {
         closeBattery();
         closeLauncher();
         // Without the pill: just past the middle of the bar, where it would be.
-        mediaAt = mediaAnchors[output] ?? -1;
+        mediaAt = mediaAnchors[output]?.x ?? -1;
+        mediaSize = mediaAnchors[output]?.y || 80;
         media = output;
     }
 

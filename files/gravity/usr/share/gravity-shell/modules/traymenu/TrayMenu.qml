@@ -15,9 +15,13 @@ Scope {
     readonly property bool open: Panels.trayOutput !== ""
     // Keeps the window up while the card goes away after closing.
     property bool shown: false
+    // Screen it is on; kept while closing, when Panels.trayOutput is already empty.
+    property string screenName: ""
 
-    onOpenChanged: if (open)
-        shown = true
+    onOpenChanged: if (open) {
+        screenName = Panels.trayOutput;
+        shown = true;
+    }
 
     LazyLoader {
         active: root.shown
@@ -25,7 +29,7 @@ Scope {
         PanelWindow {
             id: win
 
-            screen: Quickshell.screens.find(s => s.name === Panels.trayOutput) ?? Quickshell.screens[0]
+            screen: Quickshell.screens.find(s => s.name === root.screenName) ?? Quickshell.screens[0]
             color: "transparent"
             anchors {
                 top: true
@@ -40,7 +44,7 @@ Scope {
             // Click-through while it goes away.
             mask: root.open ? openMask : passThrough
             // The panel's surface is see-through with blur on; niri blurs behind it.
-            BackgroundEffect.blurRegion: Theme.blur ? sheet.blurRegion : null
+            BackgroundEffect.blurRegion: Theme.blur && sheet.painted ? sheet.blurRegion : null
 
             Region {
                 id: passThrough
@@ -75,82 +79,14 @@ Scope {
                 }
             }
 
-            // The bar's surface growing down into the menu (0 = just the bar, 1 = full
-            // size), and the entries showing in it once there is room. As the quick panel.
-            property real grow: 0
-            property real reveal: 0
+            // Opens the card out of the bar, or out of the panel that was open before it.
+            SheetMotion {
+                id: motion
 
-            Component.onCompleted: enter.start()
-
-            Connections {
-                target: root
-
-                function onOpenChanged(): void {
-                    if (root.open) {
-                        leave.stop();
-                        win.stack = [Panels.trayMenu];
-                        enter.start();
-                    } else {
-                        enter.stop();
-                        leave.start();
-                    }
-                }
-            }
-
-            ParallelAnimation {
-                id: enter
-
-                NumberAnimation {
-                    target: win
-                    property: "grow"
-                    to: 1
-                    duration: 420
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.emphasized
-                }
-                SequentialAnimation {
-                    PauseAnimation {
-                        duration: 140
-                    }
-                    NumberAnimation {
-                        target: win
-                        property: "reveal"
-                        to: 1
-                        duration: 240
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
-
-            // The reverse: the entries go first, then the surface pulls back up.
-            SequentialAnimation {
-                id: leave
-
-                ParallelAnimation {
-                    NumberAnimation {
-                        target: win
-                        property: "reveal"
-                        to: 0
-                        duration: 120
-                        easing.type: Easing.InQuad
-                    }
-                    SequentialAnimation {
-                        PauseAnimation {
-                            duration: 60
-                        }
-                        NumberAnimation {
-                            target: win
-                            property: "grow"
-                            to: 0
-                            duration: 280
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Theme.depart
-                        }
-                    }
-                }
-                ScriptAction {
-                    script: root.shown = false
-                }
+                panel: sheet
+                output: Panels.trayOutput
+                onReopened: win.stack = [Panels.trayMenu]
+                onGone: root.shown = false
             }
 
             // Click anywhere else to close.
@@ -178,18 +114,6 @@ Scope {
                 menu: win.current
             }
 
-            // Full height of the menu's surface; a submenu of another size makes it grow
-            // or shrink rather than jump.
-            property real full: list.implicitHeight + 16
-
-            Behavior on full {
-                NumberAnimation {
-                    duration: Theme.normal
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.emphasized
-                }
-            }
-
             // Its far end just past the icon, kept clear of the bar's ends.
             BarSheet {
                 id: sheet
@@ -198,17 +122,20 @@ Scope {
                 align: "end"
                 at: Panels.trayAt
                 radius: 24
+
                 fullWidth: 280
-                fullHeight: win.full
-                grow: win.grow
+                fullHeight: list.implicitHeight + 16
+                // The icon.
+                itemAt: at - 22
+                itemSize: 28
 
                 Column {
                     id: list
 
                     x: 8
-                    y: 8 - (1 - win.reveal) * 10
+                    y: 8
                     width: parent.width - 16
-                    opacity: win.reveal * fade
+                    opacity: motion.reveal * fade
 
                     // Fades in again on each new (sub)menu.
                     property real fade: 1
@@ -258,8 +185,13 @@ Scope {
                             id: slot
 
                             required property var modelData
+                            required property int index
 
                             width: list.width
+                            opacity: motion.shown(index)
+                            transform: Translate {
+                                y: motion.rise(slot.index)
+                            }
                             sourceComponent: modelData.isSeparator ? separator : item
 
                             Component {

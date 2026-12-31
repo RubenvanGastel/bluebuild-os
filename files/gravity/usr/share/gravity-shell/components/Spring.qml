@@ -28,6 +28,12 @@ FrameAnimation {
     // At rest once this close and this slow (per second).
     property real threshold: 0.001
 
+    // Stops dead on reaching `to` instead of swinging past it: for things that go away.
+    property bool lands: false
+    // The longest step per frame (s): with a small one a hiccup slows the motion down for a
+    // moment, rather than making it jump.
+    property real maxFrame: 0.1
+
     signal settled
 
     // Jumps there without moving.
@@ -50,12 +56,18 @@ FrameAnimation {
     onTriggered: {
         // Small steps keep a stiff spring stable at any frame rate.
         const steps = Math.max(1, Math.ceil(frameTime / 0.004));
-        const dt = Math.min(frameTime, 0.1) / steps;
+        const dt = Math.min(frameTime, maxFrame) / steps;
         const c = 2 * damping * Math.sqrt(stiffness);
         let x = value, v = velocity;
         for (let i = 0; i < steps; i++) {
             v += (-stiffness * (x - to) - c * v) * dt;
+            const before = x - to;
             x += v * dt;
+            if (lands && (x - to) * before <= 0) {
+                x = to;
+                v = 0;
+                break;
+            }
         }
         if (Math.abs(x - to) < threshold && Math.abs(v) < threshold * 10) {
             value = to;

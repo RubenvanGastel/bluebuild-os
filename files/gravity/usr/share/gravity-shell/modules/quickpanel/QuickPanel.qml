@@ -116,7 +116,7 @@ Scope {
             // Click-through while it goes away.
             mask: root.open ? openMask : passThrough
             // The panel's surface is see-through with blur on; niri blurs behind it.
-            BackgroundEffect.blurRegion: Theme.blur ? sheet.blurRegion : null
+            BackgroundEffect.blurRegion: Theme.blur && sheet.painted ? sheet.blurRegion : null
 
             Region {
                 id: passThrough
@@ -129,81 +129,13 @@ Scope {
                 window: win
             }
 
-            // The bar's surface growing down into the panel (0 = just the bar, 1 = full
-            // size), and the controls showing in it once there is room.
-            property real grow: 0
-            property real reveal: 0
+            // Opens the card out of the bar, or out of the panel that was open before it.
+            SheetMotion {
+                id: motion
 
-            Component.onCompleted: enter.start()
-
-            Connections {
-                target: root
-
-                function onOpenChanged(): void {
-                    if (root.open) {
-                        leave.stop();
-                        enter.start();
-                    } else {
-                        enter.stop();
-                        leave.start();
-                    }
-                }
-            }
-
-            ParallelAnimation {
-                id: enter
-
-                NumberAnimation {
-                    target: win
-                    property: "grow"
-                    to: 1
-                    duration: 420
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.emphasized
-                }
-                SequentialAnimation {
-                    PauseAnimation {
-                        duration: 140
-                    }
-                    NumberAnimation {
-                        target: win
-                        property: "reveal"
-                        to: 1
-                        duration: 240
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
-
-            // The reverse: the controls go first, then the bar pulls back up.
-            SequentialAnimation {
-                id: leave
-
-                ParallelAnimation {
-                    NumberAnimation {
-                        target: win
-                        property: "reveal"
-                        to: 0
-                        duration: 120
-                        easing.type: Easing.InQuad
-                    }
-                    SequentialAnimation {
-                        PauseAnimation {
-                            duration: 60
-                        }
-                        NumberAnimation {
-                            target: win
-                            property: "grow"
-                            to: 0
-                            duration: 280
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Theme.depart
-                        }
-                    }
-                }
-                ScriptAction {
-                    script: root.shown = false
-                }
+                panel: sheet
+                output: Panels.quick
+                onGone: root.shown = false
             }
 
             // Click anywhere else to close.
@@ -224,38 +156,31 @@ Scope {
             BarSheet {
                 id: sheet
 
-                // Full height of the panel's surface.
-                property real full: content.implicitHeight + 40
-
-                // Changes in size grow rather than jump; the output list animates
-                // itself, so then it follows directly.
-                Behavior on full {
-                    enabled: !outputList.moving && !connectivity.moving
-
-                    NumberAnimation {
-                        duration: Theme.normal
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Theme.emphasized
-                    }
-                }
-
+                // The lists in it animate themselves; the card goes along with those.
+                tracks: outputList.moving || connectivity.moving
                 anchors.fill: parent
                 align: "barEnd"
                 fullWidth: 400
-                fullHeight: full
-                grow: win.grow
+                fullHeight: content.implicitHeight + 40
+                itemAt: Panels.quickAt
+                itemSize: Panels.quickSize
 
                 Column {
                     id: content
 
                     x: 20
-                    y: 20 - (1 - win.reveal) * 10
-                    opacity: win.reveal
+                    y: 20
+                    opacity: motion.reveal
                     width: parent.width - 40
                     spacing: 14
 
                     // --- battery, and the cog for the settings ----------------------------
                     Item {
+                        opacity: motion.shown(0)
+                        transform: Translate {
+                            y: motion.rise(0)
+                        }
+
                         width: parent.width
                         height: Math.max(battery.height, 40)
 
@@ -336,6 +261,11 @@ Scope {
 
                     // --- Wi-Fi and Bluetooth ------------------------------------------
                     Connectivity {
+                        opacity: motion.shown(1)
+                        transform: Translate {
+                            y: motion.rise(1)
+                        }
+
                         id: connectivity
 
                         panel: root
@@ -344,6 +274,11 @@ Scope {
                     // --- audio output ----------------------------------------------
                     // The current one; click to choose another.
                     Column {
+                        opacity: motion.shown(2)
+                        transform: Translate {
+                            y: motion.rise(2)
+                        }
+
                         visible: root.sinks.length > 1
                         width: parent.width
 
@@ -493,6 +428,11 @@ Scope {
 
                     // --- sliders ------------------------------------------------------
                     SliderRow {
+                        opacity: motion.shown(3)
+                        transform: Translate {
+                            y: motion.rise(3)
+                        }
+
                         visible: root.sink !== null
                         icon: root.volumeIcon
                         // The slider's full width is maxVolume (150% with volume boost on).
@@ -500,23 +440,33 @@ Scope {
                         dimmed: root.muted
                         label: root.muted ? I18n.tr("Muted") : Math.round(root.volume * 100) + "%"
                         iconClickable: true
-                        armed: win.reveal > 0.2
+                        armed: motion.reveal > 0.2
                         onIconClicked: if (root.sink?.audio)
                             root.sink.audio.muted = !root.sink.audio.muted
                         onMoved: v => root.setVolume(v * Config.maxVolume)
                     }
 
                     SliderRow {
+                        opacity: motion.shown(4)
+                        transform: Translate {
+                            y: motion.rise(4)
+                        }
+
                         visible: Brightness.available
                         icon: root.brightnessIcon
                         value: Brightness.level
                         label: Math.round(Brightness.level * 100) + "%"
-                        armed: win.reveal > 0.55
+                        armed: motion.reveal > 0.55
                         onMoved: v => Brightness.setLevel(v)
                     }
 
                     // --- light / dark -------------------------------------------------
                     Text {
+                        opacity: motion.shown(5)
+                        transform: Translate {
+                            y: motion.rise(5)
+                        }
+
                         topPadding: 4
                         // Says who decides while it's automatic.
                         text: !Appearance.automatic ? I18n.tr("Appearance") : Appearance.mode === "wallpaper" ? I18n.tr("Appearance · automatic, by the wallpaper") : !Appearance.hasLocation ? I18n.tr("Appearance · automatic, set a place in the settings") : Appearance.nextChange ? I18n.tr(Appearance.sunUp ? "Appearance · automatic, dark at sunset %1" : "Appearance · automatic, light at sunrise %1", I18n.date(Appearance.nextChange, Config.use24h ? "HH:mm" : "h:mm AP")) : I18n.tr("Appearance · automatic, by time of day")
@@ -528,11 +478,15 @@ Scope {
 
                     // Greyed out while it's automatic; choosing one goes back to manual.
                     Row {
+                        transform: Translate {
+                            y: motion.rise(5)
+                        }
+
                         id: appearanceRow
 
                         width: parent.width
                         spacing: 6
-                        opacity: Appearance.automatic ? 0.45 : 1
+                        opacity: (Appearance.automatic ? 0.45 : 1) * motion.shown(5)
 
                         Behavior on opacity {
                             NumberAnimation {
@@ -605,6 +559,11 @@ Scope {
 
                     // --- power profile ------------------------------------------------
                     Text {
+                        opacity: motion.shown(6)
+                        transform: Translate {
+                            y: motion.rise(6)
+                        }
+
                         topPadding: 4
                         text: I18n.tr("Power mode")
                         color: Theme.textDim
@@ -614,6 +573,11 @@ Scope {
                     }
 
                     Row {
+                        opacity: motion.shown(6)
+                        transform: Translate {
+                            y: motion.rise(6)
+                        }
+
                         id: profileRow
 
                         width: parent.width

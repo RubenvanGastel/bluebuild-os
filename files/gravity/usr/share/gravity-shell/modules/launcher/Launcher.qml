@@ -55,7 +55,7 @@ Scope {
             WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             // Click-through while it goes away.
             mask: root.open ? openMask : passThrough
-            BackgroundEffect.blurRegion: Theme.blur ? sheet.blurRegion : null
+            BackgroundEffect.blurRegion: Theme.blur && sheet.painted ? sheet.blurRegion : null
 
             Region {
                 id: passThrough
@@ -92,86 +92,22 @@ Scope {
                 list.currentIndex = (list.currentIndex + by + list.count) % list.count;
             }
 
-            // As the system monitor: the bar's surface grows into the card (grow), and the
-            // contents show in it once there is room (reveal).
-            property real grow: 0
-            property real reveal: 0
+            Component.onCompleted: input.forceActiveFocus()
 
-            Component.onCompleted: {
-                enter.start();
-                input.forceActiveFocus();
-            }
+            // Opens the card out of the bar, or out of the panel that was open before it.
+            SheetMotion {
+                id: motion
 
-            Connections {
-                target: root
-
-                function onOpenChanged(): void {
-                    if (root.open) {
-                        // Opened again while going away: start over with an empty search.
-                        input.text = "";
-                        input.forceActiveFocus();
-                        leave.stop();
-                        enter.start();
-                    } else {
-                        enter.stop();
-                        leave.start();
-                    }
+                panel: sheet
+                output: Panels.launcher
+                // Too far along the bar from the other panels to glide there.
+                shared: false
+                // Start over with an empty search.
+                onReopened: {
+                    input.text = "";
+                    input.forceActiveFocus();
                 }
-            }
-
-            ParallelAnimation {
-                id: enter
-
-                NumberAnimation {
-                    target: win
-                    property: "grow"
-                    to: 1
-                    duration: 420
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.emphasized
-                }
-                SequentialAnimation {
-                    PauseAnimation {
-                        duration: 120
-                    }
-                    NumberAnimation {
-                        target: win
-                        property: "reveal"
-                        to: 1
-                        duration: 260
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
-
-            SequentialAnimation {
-                id: leave
-
-                ParallelAnimation {
-                    NumberAnimation {
-                        target: win
-                        property: "reveal"
-                        to: 0
-                        duration: 120
-                        easing.type: Easing.InQuad
-                    }
-                    SequentialAnimation {
-                        PauseAnimation {
-                            duration: 60
-                        }
-                        NumberAnimation {
-                            target: win
-                            property: "grow"
-                            to: 0
-                            duration: 280
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Theme.depart
-                        }
-                    }
-                }
-                ScriptAction {
-                    script: root.shown = false
-                }
+                onGone: root.shown = false
             }
 
             // Click anywhere else to close.
@@ -200,17 +136,14 @@ Scope {
                 at: length / 2
                 fullWidth: 520
                 fullHeight: 16 + search.height + 10 + rows.value + 12
-                grow: win.grow
+                // On a spring already.
+                tracks: true
 
                 Item {
                     id: content
 
                     anchors.fill: parent
-                    opacity: win.reveal
-
-                    transform: Translate {
-                        y: (1 - win.reveal) * (root.fromBelow ? 10 : -10)
-                    }
+                    opacity: motion.reveal
 
                     // --- the search field -------------------------------------------------
                     Rectangle {

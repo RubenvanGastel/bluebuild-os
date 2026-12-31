@@ -249,7 +249,7 @@ Scope {
             // Click-through while it goes away.
             mask: root.open ? openMask : passThrough
             // The panel's surface is see-through with blur on; niri blurs behind it.
-            BackgroundEffect.blurRegion: Theme.blur ? sheet.blurRegion : null
+            BackgroundEffect.blurRegion: Theme.blur && sheet.painted ? sheet.blurRegion : null
 
             Region {
                 id: passThrough
@@ -262,81 +262,13 @@ Scope {
                 window: win
             }
 
-            // The bar's surface growing into the panel, and the contents showing in it once
-            // there is room. As the system monitor.
-            property real grow: 0
-            property real reveal: 0
+            // Opens the card out of the bar, or out of the panel that was open before it.
+            SheetMotion {
+                id: motion
 
-            Component.onCompleted: enter.start()
-
-            Connections {
-                target: root
-
-                function onOpenChanged(): void {
-                    if (root.open) {
-                        leave.stop();
-                        enter.start();
-                    } else {
-                        enter.stop();
-                        leave.start();
-                    }
-                }
-            }
-
-            ParallelAnimation {
-                id: enter
-
-                NumberAnimation {
-                    target: win
-                    property: "grow"
-                    to: 1
-                    duration: 420
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.emphasized
-                }
-                SequentialAnimation {
-                    PauseAnimation {
-                        duration: 140
-                    }
-                    NumberAnimation {
-                        target: win
-                        property: "reveal"
-                        to: 1
-                        duration: 240
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
-
-            // The reverse: the contents go first, then the surface pulls back.
-            SequentialAnimation {
-                id: leave
-
-                ParallelAnimation {
-                    NumberAnimation {
-                        target: win
-                        property: "reveal"
-                        to: 0
-                        duration: 120
-                        easing.type: Easing.InQuad
-                    }
-                    SequentialAnimation {
-                        PauseAnimation {
-                            duration: 60
-                        }
-                        NumberAnimation {
-                            target: win
-                            property: "grow"
-                            to: 0
-                            duration: 280
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Theme.depart
-                        }
-                    }
-                }
-                ScriptAction {
-                    script: root.shown = false
-                }
+                panel: sheet
+                output: Panels.battery
+                onGone: root.shown = false
             }
 
             // Click anywhere else to close.
@@ -360,19 +292,24 @@ Scope {
                 at: Panels.batteryAt
                 fullWidth: 440
                 fullHeight: content.implicitHeight + 40
-                grow: win.grow
+                itemSize: Panels.batterySize
 
                 Column {
                     id: content
 
                     x: 20
-                    y: 20 - (1 - win.reveal) * 10
-                    opacity: win.reveal
+                    y: 20
+                    opacity: motion.reveal
                     width: parent.width - 40
                     spacing: 14
 
                     // --- the level -----------------------------------------------------
                     Item {
+                        opacity: motion.shown(0)
+                        transform: Translate {
+                            y: motion.rise(0)
+                        }
+
                         width: parent.width
                         height: levelText.height
 
@@ -430,6 +367,11 @@ Scope {
                     // A thick bar of the level, with a sheen running along it while it
                     // charges.
                     Rectangle {
+                        opacity: motion.shown(1)
+                        transform: Translate {
+                            y: motion.rise(1)
+                        }
+
                         width: parent.width
                         height: 22
                         radius: 11
@@ -439,7 +381,7 @@ Scope {
                         Rectangle {
                             id: fill
 
-                            width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, root.level)) * win.reveal)
+                            width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, root.level)) * motion.reveal)
                             height: parent.height
                             radius: parent.radius
                             color: root.levelColor()
@@ -484,6 +426,11 @@ Scope {
 
                     // --- the three figures ---------------------------------------------
                     Row {
+                        opacity: motion.shown(2)
+                        transform: Translate {
+                            y: motion.rise(2)
+                        }
+
                         width: parent.width
                         spacing: 8
 
@@ -517,6 +464,11 @@ Scope {
 
                     // --- the last 30 min up to 48 hours ------------------------------------
                     Rectangle {
+                        opacity: motion.shown(3)
+                        transform: Translate {
+                            y: motion.rise(3)
+                        }
+
                         visible: root.points.length > 0
                         width: parent.width
                         height: 172
@@ -725,11 +677,21 @@ Scope {
 
                     // --- power mode --------------------------------------------------------
                     Heading {
+                        opacity: motion.shown(4)
+                        transform: Translate {
+                            y: motion.rise(4)
+                        }
+
                         text: I18n.tr("Power mode")
                         aside: PowerProfiles.degradationReason !== PerformanceDegradationReason.None ? I18n.tr("Performance held back") : ""
                     }
 
                     Row {
+                        opacity: motion.shown(4)
+                        transform: Translate {
+                            y: motion.rise(4)
+                        }
+
                         id: profileRow
 
                         width: parent.width
@@ -799,6 +761,11 @@ Scope {
 
                     // --- what the battery is -----------------------------------------------
                     Text {
+                        opacity: motion.shown(5)
+                        transform: Translate {
+                            y: motion.rise(5)
+                        }
+
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         // e.g. "ATL L24N4PC0 · Li-poly · Fast charging"; the marked one of
